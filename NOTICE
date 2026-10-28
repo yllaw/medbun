@@ -1,0 +1,10 @@
+medbun
+Copyright 2026 medbun contributors
+
+This independent experiment runs the unmodified Medplum server with Bun.
+Medplum is developed by Orangebot, Inc. and Medplum contributors and is
+licensed under the Apache License, Version 2.0.
+"Medplum" is a registered trademark of Orangebot, Inc.
+See third-party/medplum-NOTICE.txt for the upstream notice.
+
+The Docker images and dependencies retain their respective licenses.

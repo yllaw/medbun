@@ -1,0 +1,10 @@
+{"check":"OAuth client credentials and authenticated Patient read","passed":true}
+{"check":"Unauthenticated access is denied","passed":true}
+{"check":"Invalid FHIR is rejected","passed":true}
+{"check":"Search returns 20 correctly ordered matching Observations","passed":true}
+{"check":"FHIR transaction writes three persisted resources","passed":true}
+{"check":"Failed transaction rolls back earlier entry","passed":true}
+{"check":"Trusted VM Bot executes stored JavaScript","passed":true}
+{"check":"Redis/BullMQ subscription dispatch executes a Bot that persists a Task","passed":true}
+{"check":"A second project cannot read the benchmark Patient","passed":true}
+{"passed":9,"checks":["OAuth client credentials and authenticated Patient read","Unauthenticated access is denied","Invalid FHIR is rejected","Search returns 20 correctly ordered matching Observations","FHIR transaction writes three persisted resources","Failed transaction rolls back earlier entry","Trusted VM Bot executes stored JavaScript","Redis/BullMQ subscription dispatch executes a Bot that persists a Task","A second project cannot read the benchmark Patient"]}

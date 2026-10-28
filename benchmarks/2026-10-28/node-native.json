@@ -1,0 +1,1 @@
+{"runtime":"Node 24.22.1","bcryptNativeRoundTrip":true,"packages":{"bcrypt":"6.0.0","bullmq":"6.3.15","express":"5.3.0","pg":"8.23.1","ioredis":"5.8.2","ws":"8.22.0"},"command":["node","/prototype/native-probe.mjs",""]}

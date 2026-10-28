@@ -1,0 +1,1475 @@
+{
+  "readiness": {
+    "runtime": "bun",
+    "startupSeconds": 7.599525375291705,
+    "health": {
+      "ok": true,
+      "version": "5.2.9-fa6bada",
+      "platform": "linux",
+      "runtime": "v26.3.0",
+      "postgres": true,
+      "redis": true,
+      "redisInstances": {
+        "default": true
+      }
+    }
+  },
+  "workloads": [
+    {
+      "label": "run3-bun",
+      "kind": "patient",
+      "concurrency": 16,
+      "requests": 5000,
+      "successes": 5000,
+      "failures": 0,
+      "elapsedMs": 10894.387047,
+      "successRps": 458.9519335442425,
+      "p50Ms": 6.971958000000086,
+      "p95Ms": 92.5321670000003,
+      "p99Ms": 99.80816700000014,
+      "maxMs": 309.3335000000002,
+      "responseBytes": 3247800,
+      "clientCpu": {
+        "user": 2199036,
+        "system": 158057
+      },
+      "clientMaxRssKiB": 106060,
+      "errors": [],
+      "resources": {
+        "before": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 6758318000,
+                "usage_in_kernelmode": 975190000,
+                "usage_in_usermode": 5783128000
+              },
+              "system_cpu_usage": 39969971110000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 140,
+                "throttled_periods": 134,
+                "throttled_time": 20944280000
+              }
+            },
+            "memory_stats": {
+              "usage": 468320256,
+              "stats": {
+                "active_anon": 331034624,
+                "active_file": 0,
+                "anon": 331038720,
+                "anon_thp": 0,
+                "file": 125726720,
+                "file_dirty": 0,
+                "file_mapped": 0,
+                "file_writeback": 0,
+                "inactive_anon": 4096,
+                "inactive_file": 125726720,
+                "kernel_stack": 147456,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 260704,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 0,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 9897288,
+                "slab_reclaimable": 9342152,
+                "slab_unreclaimable": 555136,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 2147483648
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 132167031000,
+                "usage_in_kernelmode": 33598088000,
+                "usage_in_usermode": 98568942000
+              },
+              "system_cpu_usage": 39969971330000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 6790,
+                "throttled_periods": 0,
+                "throttled_time": 0
+              }
+            },
+            "memory_stats": {
+              "usage": 802525184,
+              "stats": {
+                "active_anon": 189030400,
+                "active_file": 188370944,
+                "anon": 37924864,
+                "anon_thp": 0,
+                "file": 705875968,
+                "file_dirty": 167936,
+                "file_mapped": 151601152,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 366395392,
+                "kernel_stack": 376832,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 4606950,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 172,
+                "pgrefill": 92111,
+                "pgscan": 1081631,
+                "pgsteal": 1081631,
+                "shmem": 151105536,
+                "slab": 53120040,
+                "slab_reclaimable": 50874360,
+                "slab_unreclaimable": 2245680,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 1073741824
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 31244688000,
+                "usage_in_kernelmode": 11891128000,
+                "usage_in_usermode": 19353560000
+              },
+              "system_cpu_usage": 39969971540000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 10187,
+                "throttled_periods": 1,
+                "throttled_time": 1203000
+              }
+            },
+            "memory_stats": {
+              "usage": 16887808,
+              "stats": {
+                "active_anon": 10534912,
+                "active_file": 5128192,
+                "anon": 10534912,
+                "anon_thp": 0,
+                "file": 5320704,
+                "file_dirty": 0,
+                "file_mapped": 2719744,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 192512,
+                "kernel_stack": 98304,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 31652,
+                "pglazyfree": 1,
+                "pglazyfreed": 0,
+                "pgmajfault": 53,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 641672,
+                "slab_reclaimable": 175944,
+                "slab_unreclaimable": 465728,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 268435456
+            }
+          }
+        },
+        "after": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 12201400000,
+                "usage_in_kernelmode": 1582034000,
+                "usage_in_usermode": 10619366000
+              },
+              "system_cpu_usage": 39970083910000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 252,
+                "throttled_periods": 242,
+                "throttled_time": 42536704000
+              }
+            },
+            "memory_stats": {
+              "usage": 494735360,
+              "stats": {
+                "active_anon": 357466112,
+                "active_file": 0,
+                "anon": 357470208,
+                "anon_thp": 0,
+                "file": 125726720,
+                "file_dirty": 0,
+                "file_mapped": 0,
+                "file_writeback": 0,
+                "inactive_anon": 4096,
+                "inactive_file": 125726720,
+                "kernel_stack": 131072,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 306610,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 0,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 9837336,
+                "slab_reclaimable": 9327456,
+                "slab_unreclaimable": 509880,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 2147483648
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 132372274000,
+                "usage_in_kernelmode": 33674790000,
+                "usage_in_usermode": 98697484000
+              },
+              "system_cpu_usage": 39970084140000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 6827,
+                "throttled_periods": 0,
+                "throttled_time": 0
+              }
+            },
+            "memory_stats": {
+              "usage": 719466496,
+              "stats": {
+                "active_anon": 163696640,
+                "active_file": 188370944,
+                "anon": 12591104,
+                "anon_thp": 0,
+                "file": 654716928,
+                "file_dirty": 16384,
+                "file_mapped": 151584768,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 315240448,
+                "kernel_stack": 131072,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 4628362,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 172,
+                "pgrefill": 92111,
+                "pgscan": 1095135,
+                "pgsteal": 1095135,
+                "shmem": 151105536,
+                "slab": 50018464,
+                "slab_reclaimable": 48930456,
+                "slab_unreclaimable": 1088008,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 1073741824
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 32095026000,
+                "usage_in_kernelmode": 12318369000,
+                "usage_in_usermode": 19776657000
+              },
+              "system_cpu_usage": 39970084370000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 10300,
+                "throttled_periods": 1,
+                "throttled_time": 1203000
+              }
+            },
+            "memory_stats": {
+              "usage": 16510976,
+              "stats": {
+                "active_anon": 10158080,
+                "active_file": 5128192,
+                "anon": 10158080,
+                "anon_thp": 0,
+                "file": 5320704,
+                "file_dirty": 0,
+                "file_mapped": 2719744,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 192512,
+                "kernel_stack": 98304,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 31677,
+                "pglazyfree": 1,
+                "pglazyfreed": 0,
+                "pgmajfault": 53,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 641672,
+                "slab_reclaimable": 175944,
+                "slab_unreclaimable": 465728,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 268435456
+            }
+          }
+        },
+        "database": {
+          "calls": 5,
+          "execMs": 0.17350000000000002,
+          "rows": 2,
+          "sharedHits": 1,
+          "sharedReads": 0,
+          "tempReads": 0,
+          "tempWrites": 0
+        },
+        "hostLoadBefore": [
+          8.33740234375,
+          7.6240234375,
+          22.7685546875
+        ],
+        "hostLoadAfter": [
+          7.69580078125,
+          7.50537109375,
+          22.548828125
+        ]
+      }
+    },
+    {
+      "label": "run3-bun",
+      "kind": "search",
+      "concurrency": 16,
+      "requests": 1500,
+      "successes": 1500,
+      "failures": 0,
+      "elapsedMs": 4832.14696,
+      "successRps": 310.4210224599626,
+      "p50Ms": 64.95804199999998,
+      "p95Ms": 95.35524999999961,
+      "p99Ms": 100.65499999999997,
+      "maxMs": 105.89220799999975,
+      "responseBytes": 28803000,
+      "clientCpu": {
+        "user": 1901147,
+        "system": 194929
+      },
+      "clientMaxRssKiB": 106888,
+      "errors": [],
+      "resources": {
+        "before": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 13418422000,
+                "usage_in_kernelmode": 1723751000,
+                "usage_in_usermode": 11694670000
+              },
+              "system_cpu_usage": 39970113870000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 280,
+                "throttled_periods": 266,
+                "throttled_time": 46025359000
+              }
+            },
+            "memory_stats": {
+              "usage": 511414272,
+              "stats": {
+                "active_anon": 374071296,
+                "active_file": 0,
+                "anon": 374075392,
+                "anon_thp": 0,
+                "file": 125726720,
+                "file_dirty": 0,
+                "file_mapped": 0,
+                "file_writeback": 0,
+                "inactive_anon": 4096,
+                "inactive_file": 125726720,
+                "kernel_stack": 131072,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 320828,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 0,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 9896136,
+                "slab_reclaimable": 9343056,
+                "slab_unreclaimable": 553080,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 2147483648
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 132952947000,
+                "usage_in_kernelmode": 33867886000,
+                "usage_in_usermode": 99085060000
+              },
+              "system_cpu_usage": 39970114070000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 6854,
+                "throttled_periods": 0,
+                "throttled_time": 0
+              }
+            },
+            "memory_stats": {
+              "usage": 739516416,
+              "stats": {
+                "active_anon": 195248128,
+                "active_file": 188370944,
+                "anon": 44187648,
+                "anon_thp": 0,
+                "file": 638414848,
+                "file_dirty": 135168,
+                "file_mapped": 151613440,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 298938368,
+                "kernel_stack": 376832,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 4669346,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 172,
+                "pgrefill": 92111,
+                "pgscan": 1100447,
+                "pgsteal": 1100447,
+                "shmem": 151105536,
+                "slab": 50531304,
+                "slab_reclaimable": 48166784,
+                "slab_unreclaimable": 2364520,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 1073741824
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 32218328000,
+                "usage_in_kernelmode": 12370929000,
+                "usage_in_usermode": 19847399000
+              },
+              "system_cpu_usage": 39970114290000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 10328,
+                "throttled_periods": 1,
+                "throttled_time": 1203000
+              }
+            },
+            "memory_stats": {
+              "usage": 16515072,
+              "stats": {
+                "active_anon": 10162176,
+                "active_file": 5128192,
+                "anon": 10162176,
+                "anon_thp": 0,
+                "file": 5320704,
+                "file_dirty": 0,
+                "file_mapped": 2719744,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 192512,
+                "kernel_stack": 98304,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 31678,
+                "pglazyfree": 1,
+                "pglazyfreed": 0,
+                "pgmajfault": 53,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 641672,
+                "slab_reclaimable": 175944,
+                "slab_unreclaimable": 465728,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 268435456
+            }
+          }
+        },
+        "after": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 15892100000,
+                "usage_in_kernelmode": 2062647000,
+                "usage_in_usermode": 13829453000
+              },
+              "system_cpu_usage": 39970166620000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 331,
+                "throttled_periods": 315,
+                "throttled_time": 54357143000
+              }
+            },
+            "memory_stats": {
+              "usage": 519442432,
+              "stats": {
+                "active_anon": 382103552,
+                "active_file": 0,
+                "anon": 382107648,
+                "anon_thp": 0,
+                "file": 125726720,
+                "file_dirty": 0,
+                "file_mapped": 0,
+                "file_writeback": 0,
+                "inactive_anon": 4096,
+                "inactive_file": 125726720,
+                "kernel_stack": 131072,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 352367,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 0,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 9896136,
+                "slab_reclaimable": 9343056,
+                "slab_unreclaimable": 553080,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 2147483648
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 133733627000,
+                "usage_in_kernelmode": 33995907000,
+                "usage_in_usermode": 99737720000
+              },
+              "system_cpu_usage": 39970166830000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 6906,
+                "throttled_periods": 0,
+                "throttled_time": 0
+              }
+            },
+            "memory_stats": {
+              "usage": 717778944,
+              "stats": {
+                "active_anon": 195674112,
+                "active_file": 188370944,
+                "anon": 44568576,
+                "anon_thp": 0,
+                "file": 616919040,
+                "file_dirty": 16384,
+                "file_mapped": 151613440,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 277442560,
+                "kernel_stack": 376832,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 4678735,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 172,
+                "pgrefill": 92111,
+                "pgscan": 1105695,
+                "pgsteal": 1105695,
+                "shmem": 151105536,
+                "slab": 49616296,
+                "slab_reclaimable": 47246560,
+                "slab_unreclaimable": 2369736,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 1073741824
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 32507415000,
+                "usage_in_kernelmode": 12519130000,
+                "usage_in_usermode": 19988284000
+              },
+              "system_cpu_usage": 39970167040000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 10378,
+                "throttled_periods": 1,
+                "throttled_time": 1203000
+              }
+            },
+            "memory_stats": {
+              "usage": 16515072,
+              "stats": {
+                "active_anon": 10162176,
+                "active_file": 5128192,
+                "anon": 10162176,
+                "anon_thp": 0,
+                "file": 5320704,
+                "file_dirty": 0,
+                "file_mapped": 2719744,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 192512,
+                "kernel_stack": 98304,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 31681,
+                "pglazyfree": 1,
+                "pglazyfreed": 0,
+                "pgmajfault": 53,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 641672,
+                "slab_reclaimable": 175944,
+                "slab_unreclaimable": 465728,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 268435456
+            }
+          }
+        },
+        "database": {
+          "calls": 1506,
+          "execMs": 150.68199200000006,
+          "rows": 30002,
+          "sharedHits": 12712,
+          "sharedReads": 0,
+          "tempReads": 0,
+          "tempWrites": 0
+        },
+        "hostLoadBefore": [
+          7.6396484375,
+          7.49658203125,
+          22.45751953125
+        ],
+        "hostLoadAfter": [
+          7.34814453125,
+          7.4384765625,
+          22.34912109375
+        ]
+      }
+    },
+    {
+      "label": "run3-bun",
+      "kind": "transaction",
+      "concurrency": 16,
+      "requests": 500,
+      "successes": 500,
+      "failures": 0,
+      "elapsedMs": 6951.6330450000005,
+      "successRps": 71.92554566147989,
+      "p50Ms": 204.01666600000044,
+      "p95Ms": 305.22970799999985,
+      "p99Ms": 381.0709579999998,
+      "maxMs": 400.67866600000025,
+      "responseBytes": 1634500,
+      "clientCpu": {
+        "user": 838759,
+        "system": 86848
+      },
+      "clientMaxRssKiB": 95976,
+      "errors": [],
+      "resources": {
+        "before": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 18374903000,
+                "usage_in_kernelmode": 2387642000,
+                "usage_in_usermode": 15987260000
+              },
+              "system_cpu_usage": 39970221660000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 386,
+                "throttled_periods": 364,
+                "throttled_time": 61049843000
+              }
+            },
+            "memory_stats": {
+              "usage": 578596864,
+              "stats": {
+                "active_anon": 441237504,
+                "active_file": 0,
+                "anon": 441241600,
+                "anon_thp": 0,
+                "file": 125726720,
+                "file_dirty": 0,
+                "file_mapped": 0,
+                "file_writeback": 0,
+                "inactive_anon": 4096,
+                "inactive_file": 125726720,
+                "kernel_stack": 131072,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 389012,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 0,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 9908304,
+                "slab_reclaimable": 9346176,
+                "slab_unreclaimable": 562128,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 2147483648
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 135646574000,
+                "usage_in_kernelmode": 34361831000,
+                "usage_in_usermode": 101284743000
+              },
+              "system_cpu_usage": 39970221900000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 6960,
+                "throttled_periods": 0,
+                "throttled_time": 0
+              }
+            },
+            "memory_stats": {
+              "usage": 718757888,
+              "stats": {
+                "active_anon": 242782208,
+                "active_file": 188370944,
+                "anon": 91676672,
+                "anon_thp": 0,
+                "file": 569704448,
+                "file_dirty": 86016,
+                "file_mapped": 151666688,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 230227968,
+                "kernel_stack": 425984,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 4742751,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 172,
+                "pgrefill": 92111,
+                "pgscan": 1118751,
+                "pgsteal": 1118751,
+                "shmem": 151105536,
+                "slab": 48129960,
+                "slab_reclaimable": 45095584,
+                "slab_unreclaimable": 3034376,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 1073741824
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 32767488000,
+                "usage_in_kernelmode": 12617180000,
+                "usage_in_usermode": 20150307000
+              },
+              "system_cpu_usage": 39970222150000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 10431,
+                "throttled_periods": 1,
+                "throttled_time": 1203000
+              }
+            },
+            "memory_stats": {
+              "usage": 17166336,
+              "stats": {
+                "active_anon": 10813440,
+                "active_file": 5128192,
+                "anon": 10813440,
+                "anon_thp": 0,
+                "file": 5320704,
+                "file_dirty": 0,
+                "file_mapped": 2719744,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 192512,
+                "kernel_stack": 98304,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 31840,
+                "pglazyfree": 1,
+                "pglazyfreed": 0,
+                "pgmajfault": 53,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 641672,
+                "slab_reclaimable": 175944,
+                "slab_unreclaimable": 465728,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 268435456
+            }
+          }
+        },
+        "after": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 21915137000,
+                "usage_in_kernelmode": 2872109000,
+                "usage_in_usermode": 19043028000
+              },
+              "system_cpu_usage": 39970296130000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 459,
+                "throttled_periods": 434,
+                "throttled_time": 68202649000
+              }
+            },
+            "memory_stats": {
+              "usage": 489119744,
+              "stats": {
+                "active_anon": 351657984,
+                "active_file": 0,
+                "anon": 351662080,
+                "anon_thp": 0,
+                "file": 125726720,
+                "file_dirty": 0,
+                "file_mapped": 0,
+                "file_writeback": 0,
+                "inactive_anon": 4096,
+                "inactive_file": 125726720,
+                "kernel_stack": 131072,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 420481,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 0,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 9946192,
+                "slab_reclaimable": 9346176,
+                "slab_unreclaimable": 600016,
+                "sock": 65536,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 2147483648
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 139174753000,
+                "usage_in_kernelmode": 34885454000,
+                "usage_in_usermode": 104289299000
+              },
+              "system_cpu_usage": 39970296320000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 7033,
+                "throttled_periods": 0,
+                "throttled_time": 0
+              }
+            },
+            "memory_stats": {
+              "usage": 735084544,
+              "stats": {
+                "active_anon": 243425280,
+                "active_file": 188370944,
+                "anon": 92319744,
+                "anon_thp": 0,
+                "file": 584519680,
+                "file_dirty": 16384,
+                "file_mapped": 151670784,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 245043200,
+                "kernel_stack": 425984,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 4799060,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 172,
+                "pgrefill": 92111,
+                "pgscan": 1118815,
+                "pgsteal": 1118815,
+                "shmem": 151105536,
+                "slab": 48588600,
+                "slab_reclaimable": 45518056,
+                "slab_unreclaimable": 3070544,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 1073741824
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 33311600000,
+                "usage_in_kernelmode": 12794005000,
+                "usage_in_usermode": 20517595000
+              },
+              "system_cpu_usage": 39970296540000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 10506,
+                "throttled_periods": 1,
+                "throttled_time": 1203000
+              }
+            },
+            "memory_stats": {
+              "usage": 19070976,
+              "stats": {
+                "active_anon": 12718080,
+                "active_file": 5128192,
+                "anon": 12718080,
+                "anon_thp": 0,
+                "file": 5320704,
+                "file_dirty": 0,
+                "file_mapped": 2719744,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 192512,
+                "kernel_stack": 98304,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 32305,
+                "pglazyfree": 1,
+                "pglazyfreed": 0,
+                "pgmajfault": 53,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 641672,
+                "slab_reclaimable": 175944,
+                "slab_unreclaimable": 465728,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 268435456
+            }
+          }
+        },
+        "database": {
+          "calls": 11505,
+          "execMs": 1044.177476999999,
+          "rows": 9002,
+          "sharedHits": 255596,
+          "sharedReads": 296,
+          "tempReads": 0,
+          "tempWrites": 0
+        },
+        "hostLoadBefore": [
+          6.83935546875,
+          7.33154296875,
+          22.2236328125
+        ],
+        "hostLoadAfter": [
+          5.861328125,
+          7.10595703125,
+          21.96923828125
+        ]
+      }
+    },
+    {
+      "label": "run3-bun",
+      "kind": "bot",
+      "concurrency": 16,
+      "requests": 500,
+      "successes": 500,
+      "failures": 0,
+      "elapsedMs": 7190.009546,
+      "successRps": 69.54093687930688,
+      "p50Ms": 209.770708,
+      "p95Ms": 301.19170800000006,
+      "p99Ms": 513.7744589999993,
+      "maxMs": 518.8140839999996,
+      "responseBytes": 17000,
+      "clientCpu": {
+        "user": 547720,
+        "system": 49859
+      },
+      "clientMaxRssKiB": 94980,
+      "errors": [],
+      "resources": {
+        "before": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 23818443000,
+                "usage_in_kernelmode": 3285718000,
+                "usage_in_usermode": 20532725000
+              },
+              "system_cpu_usage": 39970337230000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 500,
+                "throttled_periods": 471,
+                "throttled_time": 71775591000
+              }
+            },
+            "memory_stats": {
+              "usage": 497958912,
+              "stats": {
+                "active_anon": 360325120,
+                "active_file": 0,
+                "anon": 360329216,
+                "anon_thp": 0,
+                "file": 125726720,
+                "file_dirty": 0,
+                "file_mapped": 0,
+                "file_writeback": 0,
+                "inactive_anon": 4096,
+                "inactive_file": 125726720,
+                "kernel_stack": 147456,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 434854,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 0,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 10164312,
+                "slab_reclaimable": 9587776,
+                "slab_unreclaimable": 576536,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 2147483648
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 139707256000,
+                "usage_in_kernelmode": 35014218000,
+                "usage_in_usermode": 104693037000
+              },
+              "system_cpu_usage": 39970337440000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 7074,
+                "throttled_periods": 0,
+                "throttled_time": 0
+              }
+            },
+            "memory_stats": {
+              "usage": 745906176,
+              "stats": {
+                "active_anon": 247656448,
+                "active_file": 188370944,
+                "anon": 96550912,
+                "anon_thp": 0,
+                "file": 590217216,
+                "file_dirty": 135168,
+                "file_mapped": 151666688,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 250740736,
+                "kernel_stack": 425984,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 4818834,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 172,
+                "pgrefill": 92111,
+                "pgscan": 1118815,
+                "pgsteal": 1118815,
+                "shmem": 151105536,
+                "slab": 49092232,
+                "slab_reclaimable": 45678280,
+                "slab_unreclaimable": 3413952,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 1073741824
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 33444199000,
+                "usage_in_kernelmode": 12853222000,
+                "usage_in_usermode": 20590977000
+              },
+              "system_cpu_usage": 39970337660000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 10547,
+                "throttled_periods": 1,
+                "throttled_time": 1203000
+              }
+            },
+            "memory_stats": {
+              "usage": 19238912,
+              "stats": {
+                "active_anon": 12886016,
+                "active_file": 5128192,
+                "anon": 12886016,
+                "anon_thp": 0,
+                "file": 5320704,
+                "file_dirty": 0,
+                "file_mapped": 2719744,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 192512,
+                "kernel_stack": 98304,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 32346,
+                "pglazyfree": 1,
+                "pglazyfreed": 0,
+                "pgmajfault": 53,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 641672,
+                "slab_reclaimable": 175944,
+                "slab_unreclaimable": 465728,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 268435456
+            }
+          }
+        },
+        "after": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 27475850000,
+                "usage_in_kernelmode": 4183565000,
+                "usage_in_usermode": 23292284000
+              },
+              "system_cpu_usage": 39970412710000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 577,
+                "throttled_periods": 542,
+                "throttled_time": 77742753000
+              }
+            },
+            "memory_stats": {
+              "usage": 539918336,
+              "stats": {
+                "active_anon": 401649664,
+                "active_file": 0,
+                "anon": 401653760,
+                "anon_thp": 0,
+                "file": 125726720,
+                "file_dirty": 0,
+                "file_mapped": 0,
+                "file_writeback": 0,
+                "inactive_anon": 4096,
+                "inactive_file": 125726720,
+                "kernel_stack": 147456,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 456270,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 0,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 10783440,
+                "slab_reclaimable": 10190736,
+                "slab_unreclaimable": 592704,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 2147483648
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 140584920000,
+                "usage_in_kernelmode": 35183134000,
+                "usage_in_usermode": 105401786000
+              },
+              "system_cpu_usage": 39970412910000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 7150,
+                "throttled_periods": 0,
+                "throttled_time": 0
+              }
+            },
+            "memory_stats": {
+              "usage": 741494784,
+              "stats": {
+                "active_anon": 243453952,
+                "active_file": 188370944,
+                "anon": 92348416,
+                "anon_thp": 0,
+                "file": 590635008,
+                "file_dirty": 135168,
+                "file_mapped": 151666688,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 251150336,
+                "kernel_stack": 409600,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 4835886,
+                "pglazyfree": 0,
+                "pglazyfreed": 0,
+                "pgmajfault": 172,
+                "pgrefill": 92111,
+                "pgscan": 1121439,
+                "pgsteal": 1121439,
+                "shmem": 151105536,
+                "slab": 48834552,
+                "slab_reclaimable": 45532072,
+                "slab_unreclaimable": 3302480,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 1073741824
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 33783169000,
+                "usage_in_kernelmode": 12975550000,
+                "usage_in_usermode": 20807618000
+              },
+              "system_cpu_usage": 39970413120000000,
+              "online_cpus": 10,
+              "throttling_data": {
+                "periods": 10622,
+                "throttled_periods": 1,
+                "throttled_time": 1203000
+              }
+            },
+            "memory_stats": {
+              "usage": 20066304,
+              "stats": {
+                "active_anon": 13713408,
+                "active_file": 5128192,
+                "anon": 13713408,
+                "anon_thp": 0,
+                "file": 5320704,
+                "file_dirty": 0,
+                "file_mapped": 2719744,
+                "file_writeback": 0,
+                "inactive_anon": 0,
+                "inactive_file": 192512,
+                "kernel_stack": 98304,
+                "pgactivate": 0,
+                "pgdeactivate": 0,
+                "pgfault": 32548,
+                "pglazyfree": 1,
+                "pglazyfreed": 0,
+                "pgmajfault": 53,
+                "pgrefill": 0,
+                "pgscan": 0,
+                "pgsteal": 0,
+                "shmem": 0,
+                "slab": 641672,
+                "slab_reclaimable": 175944,
+                "slab_unreclaimable": 465728,
+                "sock": 0,
+                "thp_collapse_alloc": 0,
+                "thp_fault_alloc": 0,
+                "unevictable": 0,
+                "workingset_activate": 0,
+                "workingset_nodereclaim": 0,
+                "workingset_refault": 0
+              },
+              "limit": 268435456
+            }
+          }
+        },
+        "database": {
+          "calls": 4005,
+          "execMs": 171.2230120000001,
+          "rows": 4502,
+          "sharedHits": 51007,
+          "sharedReads": 0,
+          "tempReads": 0,
+          "tempWrites": 0
+        },
+        "hostLoadBefore": [
+          5.861328125,
+          7.10595703125,
+          21.96923828125
+        ],
+        "hostLoadAfter": [
+          5.62890625,
+          7.0185546875,
+          21.7646484375
+        ]
+      }
+    }
+  ]
+}

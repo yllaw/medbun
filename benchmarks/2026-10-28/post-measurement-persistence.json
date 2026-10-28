@@ -1,0 +1,7 @@
+{
+  "patients": 500,
+  "observations": 12100,
+  "expectedObservations": 12100,
+  "postgresVersion": "postgres (PostgreSQL) 16.14 (Debian 16.14-1.pgdg13+1)",
+  "redisVersion": "Redis server v=7.4.9 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=48c5efbffbbe882a"
+}

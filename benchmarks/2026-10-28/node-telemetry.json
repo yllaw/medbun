@@ -1,0 +1,39 @@
+{
+  "traceRequests": 9,
+  "metricRequests": 0,
+  "bytes": 2378543,
+  "scopes": {
+    "@opentelemetry/instrumentation-express": 894,
+    "@opentelemetry/instrumentation-ioredis": 2158,
+    "@opentelemetry/instrumentation-pg": 931,
+    "@opentelemetry/instrumentation-http": 124
+  },
+  "spans": {
+    "middleware - attachRequestContext": 124,
+    "middleware - rateLimiter": 124,
+    "middleware - jsonParser": 124,
+    "middleware - hl7Parser": 124,
+    "middleware - defaultParser": 124,
+    "request handler - /oauth2/token": 4,
+    "middleware - authenticateRequest": 120,
+    "middleware - routeFhirRequest": 90,
+    "evalsha": 609,
+    "get": 696,
+    "set": 133,
+    "zadd": 360,
+    "expire": 360,
+    "pg.connect": 7,
+    "pg-pool.connect": 162,
+    "pg.query:SELECT medplum": 282,
+    "POST /oauth2/token": 4,
+    "GET /fhir/R4/{*splat}": 60,
+    "request handler - /fhir/R4,/api/fhir/R4,/projects/:projectId/fhir/R4,/api/projects/:projectId/fhir/R4": 30,
+    "pg.query:BEGIN medplum": 60,
+    "pg.query:INSERT medplum": 360,
+    "pg.query:COMMIT medplum": 60,
+    "POST /fhir/R4/{*splat}": 30,
+    "POST /fhir/R4/Bot/$execute,/Bot/%24execute,/Bot/:id/$execute,/Bot/:id/%24execute,/Bot/$execute/*splat,/Bot/%24execute/*splat,/Bot/:id/$execute/*splat,/Bot/:id/%24execute/*splat": 30,
+    "request handler - /fhir/R4/Bot/$execute,/Bot/%24execute,/Bot/:id/$execute,/Bot/:id/%24execute,/Bot/$execute/*splat,/Bot/%24execute/*splat,/Bot/:id/$execute/*splat,/Bot/:id/%24execute/*splat": 30
+  },
+  "decodeErrors": []
+}

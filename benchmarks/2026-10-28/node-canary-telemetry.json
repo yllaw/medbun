@@ -1,0 +1,12 @@
+{
+  "traceRequests": 1,
+  "metricRequests": 0,
+  "bytes": 769,
+  "scopes": {
+    "prototype-canary": 1
+  },
+  "spans": {
+    "synthetic-manual-canary": 1
+  },
+  "decodeErrors": []
+}

@@ -1,0 +1,458 @@
+{
+  "CPU.20261028.073357.1.0.001.cpuprofile": [
+    {
+      "function": "makeSyncRequest",
+      "url": "node:internal/modules/esm/hooks",
+      "line": 632,
+      "sampledMs": 7413.312
+    },
+    {
+      "function": "(idle)",
+      "url": "",
+      "line": 0,
+      "sampledMs": 6072.467
+    },
+    {
+      "function": "(garbage collector)",
+      "url": "",
+      "line": 0,
+      "sampledMs": 3904.711
+    },
+    {
+      "function": "writeUtf8String",
+      "url": "",
+      "line": 0,
+      "sampledMs": 2626.102
+    },
+    {
+      "function": "compileSourceTextModule",
+      "url": "node:internal/modules/esm/utils",
+      "line": 317,
+      "sampledMs": 1417.424
+    },
+    {
+      "function": "readFileUtf8",
+      "url": "",
+      "line": 0,
+      "sampledMs": 1143.199
+    },
+    {
+      "function": "wrapSafe",
+      "url": "node:internal/modules/cjs/loader",
+      "line": 1819,
+      "sampledMs": 933.683
+    },
+    {
+      "function": "Ra",
+      "url": "file:///usr/src/medplum/packages/core/dist/esm/index.mjs",
+      "line": 1,
+      "sampledMs": 793.6
+    },
+    {
+      "function": "writev",
+      "url": "",
+      "line": 0,
+      "sampledMs": 763.723
+    },
+    {
+      "function": "(program)",
+      "url": "",
+      "line": 0,
+      "sampledMs": 733.472
+    },
+    {
+      "function": "bind",
+      "url": "file:///usr/src/medplum/node_modules/import-in-the-middle/lib/register.js",
+      "line": 96,
+      "sampledMs": 719.472
+    },
+    {
+      "function": "h",
+      "url": "file:///usr/src/medplum/packages/definitions/dist/esm/index.mjs",
+      "line": 1,
+      "sampledMs": 705.763
+    },
+    {
+      "function": "runMicrotasks",
+      "url": "",
+      "line": 0,
+      "sampledMs": 687.581
+    },
+    {
+      "function": "parseCacheEntry",
+      "url": "file:///usr/src/medplum/packages/server/dist/index.js",
+      "line": 45956,
+      "sampledMs": 538.326
+    },
+    {
+      "function": "N",
+      "url": "file:///usr/src/medplum/packages/core/dist/esm/index.mjs",
+      "line": 1,
+      "sampledMs": 398.873
+    },
+    {
+      "function": "",
+      "url": "file:///usr/src/medplum/node_modules/ioredis/built/Pipeline.js",
+      "line": 38,
+      "sampledMs": 381.363
+    },
+    {
+      "function": "_addHeaderLine",
+      "url": "node:_http_incoming",
+      "line": 453,
+      "sampledMs": 372.102
+    },
+    {
+      "function": "Command",
+      "url": "file:///usr/src/medplum/node_modules/ioredis/built/Command.js",
+      "line": 36,
+      "sampledMs": 370.157
+    },
+    {
+      "function": "readFileSync",
+      "url": "node:fs",
+      "line": 473,
+      "sampledMs": 323.792
+    },
+    {
+      "function": "Pipeline",
+      "url": "file:///usr/src/medplum/node_modules/ioredis/built/Pipeline.js",
+      "line": 26,
+      "sampledMs": 311.023
+    },
+    {
+      "function": "readPackageJSON",
+      "url": "",
+      "line": 0,
+      "sampledMs": 305.491
+    },
+    {
+      "function": "eval",
+      "url": "file:///usr/src/medplum/packages/core/dist/esm/index.mjs",
+      "line": 1,
+      "sampledMs": 304.941
+    },
+    {
+      "function": "Hash",
+      "url": "node:internal/crypto/hash",
+      "line": 112,
+      "sampledMs": 284.72
+    },
+    {
+      "function": "createSystemRepository",
+      "url": "file:///usr/src/medplum/packages/server/dist/index.js",
+      "line": 49066,
+      "sampledMs": 279.984
+    },
+    {
+      "function": "waitForWorker",
+      "url": "node:internal/modules/esm/hooks",
+      "line": 550,
+      "sampledMs": 278.792
+    }
+  ],
+  "CPU.20261028.073357.1.1.002.cpuprofile": [
+    {
+      "function": "(idle)",
+      "url": "",
+      "line": 0,
+      "sampledMs": 46962.073
+    },
+    {
+      "function": "(garbage collector)",
+      "url": "",
+      "line": 0,
+      "sampledMs": 349.727
+    },
+    {
+      "function": "(program)",
+      "url": "",
+      "line": 0,
+      "sampledMs": 295.531
+    },
+    {
+      "function": "read",
+      "url": "",
+      "line": 0,
+      "sampledMs": 291.059
+    },
+    {
+      "function": "handleMessage",
+      "url": "node:internal/modules/esm/worker",
+      "line": 226,
+      "sampledMs": 228.488
+    },
+    {
+      "function": "getPackageScopeConfig",
+      "url": "",
+      "line": 0,
+      "sampledMs": 169.719
+    },
+    {
+      "function": "parse",
+      "url": "",
+      "line": 0,
+      "sampledMs": 161.559
+    },
+    {
+      "function": "detectModuleFormat",
+      "url": "node:internal/modules/esm/get_format",
+      "line": 94,
+      "sampledMs": 142.662
+    },
+    {
+      "function": "ObjectDefineProperty.__proto__",
+      "url": "node:internal/modules/esm/hooks",
+      "line": 770,
+      "sampledMs": 115.341
+    },
+    {
+      "function": "update",
+      "url": "",
+      "line": 0,
+      "sampledMs": 113.139
+    },
+    {
+      "function": "internalModuleStat",
+      "url": "",
+      "line": 0,
+      "sampledMs": 103.603
+    },
+    {
+      "function": "compileForInternalLoader",
+      "url": "node:internal/bootstrap/realm",
+      "line": 383,
+      "sampledMs": 99.168
+    },
+    {
+      "function": "parse",
+      "url": "file:///usr/src/medplum/node_modules/es-module-lexer/dist/lexer.js",
+      "line": 2,
+      "sampledMs": 90.771
+    },
+    {
+      "function": "defaultLoad",
+      "url": "node:internal/modules/esm/load",
+      "line": 62,
+      "sampledMs": 90.305
+    },
+    {
+      "function": "open",
+      "url": "",
+      "line": 0,
+      "sampledMs": 89.504
+    },
+    {
+      "function": "hasIitm",
+      "url": "file:///usr/src/medplum/node_modules/import-in-the-middle/create-hook.mjs",
+      "line": 43,
+      "sampledMs": 88.952
+    },
+    {
+      "function": "checkForMessages",
+      "url": "node:internal/modules/esm/worker",
+      "line": 186,
+      "sampledMs": 86.397
+    },
+    {
+      "function": "parse",
+      "url": "node:internal/url",
+      "line": 912,
+      "sampledMs": 84.144
+    },
+    {
+      "function": "processModule",
+      "url": "file:///usr/src/medplum/node_modules/import-in-the-middle/create-hook.mjs",
+      "line": 270,
+      "sampledMs": 81.982
+    },
+    {
+      "function": "realpathSync",
+      "url": "node:fs",
+      "line": 2781,
+      "sampledMs": 77.192
+    },
+    {
+      "function": "internalBinding",
+      "url": "node:internal/bootstrap/realm",
+      "line": 182,
+      "sampledMs": 76.11
+    },
+    {
+      "function": "readFileUtf8",
+      "url": "",
+      "line": 0,
+      "sampledMs": 73.298
+    },
+    {
+      "function": "getFileProtocolModuleFormat",
+      "url": "node:internal/modules/esm/get_format",
+      "line": 171,
+      "sampledMs": 68.86
+    },
+    {
+      "function": "driveAsync",
+      "url": "file:///usr/src/medplum/node_modules/import-in-the-middle/lib/io.mjs",
+      "line": 63,
+      "sampledMs": 64.966
+    },
+    {
+      "function": "toString",
+      "url": "node:internal/url",
+      "line": 787,
+      "sampledMs": 51.94
+    }
+  ],
+  "CPU.20261028.073521.1.0.001.cpuprofile": [
+    {
+      "function": "writeBuffered",
+      "url": "",
+      "line": 0,
+      "sampledMs": 3666.087
+    },
+    {
+      "function": "anonymous",
+      "url": "",
+      "line": 0,
+      "sampledMs": 3573.706
+    },
+    {
+      "function": "Ra",
+      "url": "file:///usr/src/medplum/packages/core/dist/esm/index.mjs",
+      "line": 1,
+      "sampledMs": 1406.325
+    },
+    {
+      "function": "parse",
+      "url": "",
+      "line": 0,
+      "sampledMs": 1284.377
+    },
+    {
+      "function": "writeHeadAndEnd",
+      "url": "",
+      "line": 0,
+      "sampledMs": 1023.871
+    },
+    {
+      "function": "(module)",
+      "url": "file:///usr/src/medplum/node_modules/@azure/identity/dist/esm/errors.js",
+      "line": 3,
+      "sampledMs": 823.318
+    },
+    {
+      "function": "heapStats",
+      "url": "",
+      "line": 0,
+      "sampledMs": 626.847
+    },
+    {
+      "function": "Xe",
+      "url": "file:///usr/src/medplum/packages/core/dist/esm/index.mjs",
+      "line": 1,
+      "sampledMs": 623.125
+    },
+    {
+      "function": "address",
+      "url": "node:_http_server",
+      "line": 1060,
+      "sampledMs": 568.568
+    },
+    {
+      "function": "onNodeHTTPRequest",
+      "url": "node:_http_server",
+      "line": 446,
+      "sampledMs": 540.178
+    },
+    {
+      "function": "keys",
+      "url": "",
+      "line": 0,
+      "sampledMs": 509.206
+    },
+    {
+      "function": "C",
+      "url": "file:///usr/src/medplum/node_modules/type-is/node_modules/content-type/dist/index.js",
+      "line": 28,
+      "sampledMs": 458.343
+    },
+    {
+      "function": "waitForReadyToShutDown",
+      "url": "file:///usr/src/medplum/node_modules/http-graceful-shutdown/lib/index.js",
+      "line": 251,
+      "sampledMs": 336.036
+    },
+    {
+      "function": "end",
+      "url": "file:///usr/src/medplum/node_modules/pg/lib/connection.js",
+      "line": 217,
+      "sampledMs": 301.734
+    },
+    {
+      "function": "__defNormalProp",
+      "url": "file:///usr/src/medplum/packages/server/dist/index.js",
+      "line": 6,
+      "sampledMs": 290.444
+    },
+    {
+      "function": "",
+      "url": "",
+      "line": 0,
+      "sampledMs": 270.906
+    },
+    {
+      "function": "Command",
+      "url": "file:///usr/src/medplum/node_modules/ioredis/built/Command.js",
+      "line": 36,
+      "sampledMs": 268.045
+    },
+    {
+      "function": "Promise",
+      "url": "",
+      "line": 1,
+      "sampledMs": 243.439
+    },
+    {
+      "function": "Io",
+      "url": "file:///usr/src/medplum/packages/core/dist/esm/index.mjs",
+      "line": 1,
+      "sampledMs": 241.037
+    },
+    {
+      "function": "nextTick",
+      "url": "",
+      "line": 40,
+      "sampledMs": 235.847
+    },
+    {
+      "function": "Pipeline",
+      "url": "file:///usr/src/medplum/node_modules/ioredis/built/Pipeline.js",
+      "line": 26,
+      "sampledMs": 233.559
+    },
+    {
+      "function": "toString",
+      "url": "",
+      "line": 0,
+      "sampledMs": 197.978
+    },
+    {
+      "function": "byteLength",
+      "url": "",
+      "line": 0,
+      "sampledMs": 196.81
+    },
+    {
+      "function": "generateKeyPairSync",
+      "url": "",
+      "line": 0,
+      "sampledMs": 194.817
+    },
+    {
+      "function": "getNormalizedPath",
+      "url": "file:///usr/src/medplum/packages/server/dist/index.js",
+      "line": 5987,
+      "sampledMs": 192.156
+    }
+  ]
+}

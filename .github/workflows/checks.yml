@@ -1,0 +1,21 @@
+name: Checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Test response validation
+        run: node --test metrics.test.mjs
+      - name: Verify published measurements
+        run: python3 tools/verify-results.py
+      - name: Check source syntax
+        run: |
+          for file in *.mjs; do node --check "$file"; done
+          python3 -m py_compile prototype.py experiment.py summarize.py telemetry.py telemetry-canary.py tools/verify-results.py
+      - name: Check isolated service configuration
+        run: docker compose config --quiet

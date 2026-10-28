@@ -1,0 +1,25 @@
+{
+  "port": 8103,
+  "baseUrl": "http://server:8103/",
+  "appBaseUrl": "http://server:8103/",
+  "database": {
+    "host": "postgres",
+    "port": 5432,
+    "dbname": "medplum",
+    "username": "prototype",
+    "password": "synthetic-local-only",
+    "maxConnections": 20
+  },
+  "redis": { "host": "redis", "port": 6379 },
+  "binaryStorage": "file:/tmp/prototype-binary/",
+  "logLevel": "warn",
+  "defaultSuperAdminEmail": "prototype@example.test",
+  "defaultSuperAdminPassword": "synthetic-local-only",
+  "defaultSuperAdminClientId": "11111111-1111-4111-8111-111111111111",
+  "defaultSuperAdminClientSecret": "synthetic-local-only",
+  "defaultRateLimit": 100000000,
+  "defaultFhirQuota": 100000000,
+  "vmContextBotsEnabled": true,
+  "defaultBotRuntimeVersion": "vmcontext",
+  "vmContextBaseUrl": "http://server:8103/"
+}
