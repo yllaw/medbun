@@ -16,6 +16,8 @@ jobs:
         run: node --test metrics.test.mjs soak.test.mjs
       - name: Test upstream release selection and telemetry validation
         run: python3 -m unittest -v test_release test_telemetry
+      - name: Verify the migration override
+        run: python3 -m unittest -v test_migration
       - name: Verify published measurements
         run: python3 tools/verify-results.py
       - name: Check source syntax

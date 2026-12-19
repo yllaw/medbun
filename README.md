@@ -17,7 +17,7 @@ python3 release.py image
 
 The [Dockerfile](Dockerfile) pins the Medplum source commit and archive checksum, the matching official server image, and the Bun image. It compares the server package manifests, then compiles the upstream server and OpenTelemetry entry points with `bun build --target=bun`. Compilation runs offline. The final image keeps Medplum's production packages, native modules, assets, and non-root user. Bun starts the server and preloads the telemetry initializer.
 
-[Use the image in an existing Medplum stack](docs/self-hosting.md#try-the-image-in-staging) or [run the local comparison](docs/run.md). The comparison uses the original upstream image for Node. The web app, SDKs, and remote Bot runtimes stay upstream.
+[Switch an existing Medplum stack and rehearse rollback](docs/migration.md) or [run the local comparison](docs/run.md). The comparison uses the original upstream image for Node. The web app, SDKs, and remote Bot runtimes stay upstream.
 
 ## Follow upstream maintenance
 

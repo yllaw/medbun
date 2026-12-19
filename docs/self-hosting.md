@@ -68,35 +68,7 @@ The final stage inherits the matching official server image, including productio
 
 ## Try the image in staging
 
-1. Start with an [upstream Medplum deployment](https://www.medplum.com/docs/self-hosting) on the **same Medplum release**. Pin the official server image by digest for rollback. Use a disposable copy of your configuration, database, queue, and binary storage.
-
-   **Check binary storage before replacing the server.** The [upstream Compose example](https://github.com/medplum/medplum/blob/87a80a0c8fdbbb35d6d8c080f522f382e610203a/docker-compose.full-stack.yml) uses `latest` and stores files inside the server container. Recreating it can discard those files. Move them to a persistent mount or object store and verify a restore first.
-
-2. In the Medbun checkout on the staging host, build the image and export its tag. Record the versions and revision that the build verifies.
-
-   ```sh
-   python3 release.py build
-   export MEDBUN_IMAGE="$(python3 release.py image)"
-   ```
-
-3. Keep your existing [configuration argument](https://www.medplum.com/docs/self-hosting/setting-configuration), network, health probes, volumes, and other services. Remove any explicit Node entry point. If the service is named `medplum-server`, save this override beside the staging Compose file as `compose.medbun.yaml`.
-
-   ```yaml
-   services:
-     medplum-server:
-       image: ${MEDBUN_IMAGE:?Set MEDBUN_IMAGE to the locally built tag}
-       pull_policy: never
-   ```
-
-4. Switch to your staging stack directory in the same shell. With your staging Compose file named `docker-compose.yml`, validate the merged configuration before replacing the server.
-
-   ```sh
-   docker compose -f docker-compose.yml -f compose.medbun.yaml config --quiet
-   docker compose -f docker-compose.yml -f compose.medbun.yaml up -d --no-deps medplum-server
-   ```
-
-5. Check `GET /healthcheck` through your normal ingress. Require HTTP 200, the expected version and revision, and true values for `ok`, `postgres`, and `redis`. Check any configured readers and additional Redis instances too. The `runtime` field reports a Node compatibility version on Bun. Check the container executable and run `bun --version` inside it to identify Bun.
-6. Exercise the workflows below. Drain traffic and workers before a switch back. Remove the override and recreate the server using the saved official image. Verify the same records, binary files, and pending jobs. Rehearse schema upgrades separately. Replacing the image cannot undo database migrations.
+Follow the [migration and rollback guide](migration.md) to switch an existing Medplum server to Bun on the same release. It includes a [Compose override](../examples/compose.medbun.yaml), storage checks, runtime verification, and steps to restore the exact Node image.
 
 The repository's [Compose file](../compose.yaml) starts only test dependencies. Its fixed credentials, nonpersistent Redis, and internal network are specific to the experiment. The [test server settings](../server-config.json) also enable local Bots, use high quotas, and omit persistent storage signing keys. The test controller can replace its database and flush Redis. Keep it separate from staging and production.
 
