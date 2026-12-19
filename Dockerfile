@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1.19.0@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1aaff16747d2f623364e39b6
 ARG BUN_IMAGE=oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 ARG MEDPLUM_IMAGE=medplum/medplum-server:5.3.1@sha256:2aa70400d6d9ff7631539a3ac920ea24a764b9b1cf189ce0878c8d508b0b941e
 ARG MEDPLUM_COMMIT=87a80a0c8fdbbb35d6d8c080f522f382e610203a
@@ -25,8 +24,13 @@ RUN --network=none bun build dist/index.js --compile --aot --no-compile-runtime 
     --compile-exec-argv="--preload ./packages/server/dist/otel/instrumentation.js --preload ./medbun-preload.ts" \
     --outfile medbun.aot
 
+FROM ${BUN_IMAGE} AS runtime-files
+RUN --network=none --mount=from=upstream,target=/upstream \
+    cp -a /upstream/. /runtime && \
+    rm /runtime/usr/bin/node && rm -rf /runtime/usr/src/medplum/packages/server/dist
+
 FROM scratch
-COPY --from=upstream --exclude=usr/bin/node --exclude=usr/src/medplum/packages/server/dist / /
+COPY --from=runtime-files /runtime/ /
 ENV NODE_ENV=production
 EXPOSE 5000 8103
 ARG MEDPLUM_COMMIT
