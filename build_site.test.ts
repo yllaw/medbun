@@ -48,6 +48,8 @@ test('link previews and icons use the published HTTPS assets and correct dimensi
   expect(og.get('og:url')).toBe(root);
   expect(og.get('og:site_name')).toBe('Medbun');
   expect(og.get('og:type')).toBe('website');
+  expect(og.get('og:description')).toStartWith('Medplum FHIR server on Bun. Swap one Docker image');
+  expect(names.get('description')).toBe(og.get('og:description'));
   expect(og.get('og:image')).toBe(root + 'medbun-share.png');
   expect(og.get('og:image:type')).toBe('image/png');
   expect(names.get('twitter:card')).toBe('summary_large_image');
