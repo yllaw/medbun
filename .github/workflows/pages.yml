@@ -35,6 +35,7 @@ jobs:
           bun lint site tools build_site.ts build_site.test.ts benchmark_data.test.ts summarize.ts
           bun test --aot build_site.test.ts benchmark_data.test.ts
           bun tools/verify-results.ts
+          bun tools/bundled-results.ts --check
           for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/{amd64,arm64}; do
             bun tools/benchmark-data.ts --check "$host"
             bun tools/benchmark-charts.ts --check "$host"

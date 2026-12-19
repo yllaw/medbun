@@ -62,9 +62,9 @@ The 175 transactions created 525 Observations. During a separate restart test, D
 
 ## What the image contains
 
-The [Dockerfile](../Dockerfile) downloads a checksum-pinned release archive. It compiles the same two TypeScript entry points as [Medplum's build](https://github.com/medplum/medplum/blob/87a80a0c8fdbbb35d6d8c080f522f382e610203a/packages/server/build.mjs) and leaves package imports external. Bun 1.5.0 bundles the upstream server and compiles the bundle to machine code with [experimental AOT](https://bun.com/docs/compiler/aot). The architecture-specific program shares the pinned Bun runtime. External packages and Bot code still load at runtime.
+The [Dockerfile](../Dockerfile) downloads a checksum-pinned release archive. It compiles the same two TypeScript entry points as [Medplum's build](https://github.com/medplum/medplum/blob/87a80a0c8fdbbb35d6d8c080f522f382e610203a/packages/server/build.mjs). A second build bundles statically reachable dependencies from the pinned production image and uses Bun 1.5.0 [experimental AOT](https://bun.com/docs/compiler/aot). Native bindings and dynamically loaded code can still use disk.
 
-The final stage copies the matching Medplum filesystem without the Node executable or the old server bundle. Bun runs as PID 1 under UID 1000. The compiled entry point preloads the upstream telemetry initializer, then the Express and HTTP hooks before importing the server. Bun requires `--compile-inspector` to accept these preload arguments. The entry point does not start an inspector.
+The final stage copies the matching Medplum filesystem without the Node executable or the old server bundle. Bun runs as PID 1 under UID 1000. When telemetry is enabled, the [entry point](../bundle.ts) initializes the upstream SDK and applies standard HTTP, Express, PostgreSQL and Redis instrumentation to the bundled modules. The separate canary still uses disk preloads. See the [bundling experiment](https://medbun.org/aot/).
 
 The official Node image remains the independent baseline for the compatibility tests, benchmark, and rollback. The earlier measurements above used the pre-AOT image. Validate the AOT release with your own workload before deployment.
 
@@ -91,6 +91,6 @@ Medbun follows stable tagged server releases. It downloads upstream source at bu
 
 The [release workflow](../.github/workflows/release.yml) checks published stable Medplum releases from 5.3.1 onward each hour. It selects the newest missing version first and catches up one per run. To target one version, run Release on `main` with a version such as `5.3.1`. A failed build or test leaves that version eligible for another run. The resolved Dockerfile travels with the run as the `pins` artifact. The checked-in Dockerfile stays at the reviewed baseline.
 
-Use the combined `ghcr.io/yllaw/medbun:<Medplum version>-bun<Bun version>-aot` tag for AOT releases. The `-amd64` and `-arm64` tags are inputs to the combined image. Record its index digest from the run summary and pin it as `ghcr.io/yllaw/medbun@sha256:…` for repeatable deployments. Run your own staging checks before switching live traffic.
+Use the combined `ghcr.io/yllaw/medbun:<Medplum version>-bun<Bun version>-bundled-aot` tag for AOT releases. The `-amd64` and `-arm64` tags are inputs to the combined image. Record its index digest from the run summary and pin it as `ghcr.io/yllaw/medbun@sha256:…` for repeatable deployments. Run your own staging checks before switching live traffic.
 
 Once Medplum ships a supported Bun server, compare that image against the same checks and retire this packaging layer.

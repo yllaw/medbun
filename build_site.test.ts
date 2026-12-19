@@ -2,10 +2,10 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { buildSite } from './build_site.ts';
-import type { Rows } from './summarize.ts';
+import { bundled } from './tools/bundled-results.ts';
 
 const archs = ['amd64', 'arm64'] as const;
-const data = `${import.meta.dir}/benchmarks/2026-12-19`;
+
 const directory = mkdtempSync(`${tmpdir()}/medbun-site-`);
 const output = `${directory}/public`;
 let page: string;
@@ -19,7 +19,7 @@ afterAll(() => rmSync(directory, { recursive: true }));
 
 test('build includes only the public assets and the exact migration prompt', async () => {
   expect(readdirSync(output).sort()).toEqual([
-    'apple-touch-icon.png', 'controls.js', 'index.html', 'llm.txt', 'llms.txt', 'mark.svg', 'medbun-share.png', 'sitemap.xml', 'style.css',
+    'aot', 'apple-touch-icon.png', 'controls.js', 'index.html', 'llm.txt', 'llms.txt', 'mark.svg', 'medbun-share.png', 'sitemap.xml', 'style.css',
   ]);
   expect(await Bun.file(`${output}/llms.txt`).text()).toContain('https://medbun.org/llm.txt');
   const prompt = await Bun.file(`${output}/llm.txt`).text();
@@ -67,18 +67,15 @@ test('link previews and icons use the published HTTPS assets and correct dimensi
   }
 });
 
-test('cloud exports identify one run and image', async () => {
-  const sources = [];
-  for (const arch of archs) {
-    const host = await Bun.file(`${data}/${arch}/host.txt`).text();
-    expect(host).toContain(`Linux ${arch.toUpperCase()}, GitHub-hosted`);
-    expect(host).toContain('Medbun image ghcr.io/yllaw/medbun@sha256:');
-    expect(host).toContain('Benchmark run https://github.com/yllaw/medbun/actions/runs/');
-    sources.push(host.split('\n').filter(line => /^(Medbun |Benchmark run )/.test(line)));
-    const { requests, failures } = await Bun.file(`${data}/${arch}/summary.json`).json();
-    expect([requests, failures]).toEqual([75000, 0]);
+test('the AOT study is discoverable and compares all three runtimes', async () => {
+  const article = await Bun.file(`${output}/aot/index.html`).text();
+  expect(page).toContain('href="/aot/"');
+  expect(article).toContain('rel="canonical" href="https://medbun.org/aot/"');
+  expect(await Bun.file(`${output}/sitemap.xml`).text()).toContain('<loc>https://medbun.org/aot/</loc>');
+  expect(article).not.toMatch(/@@\w+@@/);
+  for (const value of ['43.40', '52.64', '66.71', '41.87', '53.39', '61.48', '-1.8%']) {
+    expect(article).toContain('>' + value + '<');
   }
-  expect(sources[0]).toEqual(sources[1]);
 });
 
 function descendants(node: Bun.XML.Node, name: string): Bun.XML.Node[] {
@@ -94,7 +91,7 @@ test('both architectures render all reviewed medians on shared scales', async ()
   const readme = await Bun.file(`${import.meta.dir}/README.md`).text();
   const samples = [];
   for (const arch of archs) {
-    const { workloads }: { workloads: Rows } = await Bun.file(`${data}/${arch}/summary.json`).json();
+    const { aot: workloads } = await bundled(arch);
     const rows = [workloads.patient, workloads.search, workloads.transaction, workloads.bot];
     samples.push({ arch, bars: rows.flatMap(row => [row.bun, row.node]) });
     expect(page).toContain(`name="arch" id="${arch}"`);

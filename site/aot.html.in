@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why bundling changed Bun AOT performance | Medbun</title>
+  <meta name="description" content="Compare Medplum FHIR transactions on Bun 1.5 AOT, Bun JIT and Node.js across AMD64 and ARM64. See how we restored PostgreSQL tracing.">
+  <link rel="canonical" href="https://medbun.org/aot/">
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Medbun">
+  <meta property="og:url" content="https://medbun.org/aot/">
+  <meta property="og:title" content="Why bundling changed Bun AOT performance">
+  <meta property="og:description" content="Three runtimes, two architectures and 270,000 FHIR requests. How Medbun improved transaction throughput and restored PostgreSQL tracing.">
+  <meta property="og:image" content="https://medbun.org/medbun-share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Why bundling changed Bun AOT performance">
+  <meta name="twitter:description" content="Medplum FHIR benchmarks on Node.js, Bun JIT and bundled AOT.">
+  <meta name="twitter:image" content="https://medbun.org/medbun-share.png">
+</head>
+<body>
+  <header class="wrap">
+    <a href="/" class="brand" aria-label="Medbun home"><img src="/mark.svg" width="39" height="37" alt="">med<span>bun</span></a>
+    <a class="text-link" href="/#benchmarks">Interactive charts →</a>
+  </header>
+  <main class="wrap study">
+    <p class="eyebrow">19 December 2026 · Medplum 5.3.1 · Bun 1.5.0</p>
+    <h1>Why bundling changed AOT performance</h1>
+    <p class="lead">Our first ahead-of-time build slowed down FHIR transactions. When we compiled the server and its dependencies together, it beat Bun’s just-in-time runtime in every transaction round.</p>
+    <div class="findings">
+      <div>AMD64 · AMD EPYC 7763<strong>1.54×</strong>Node.js transaction throughput</div>
+      <div>ARM64 · Neoverse-N2<strong>1.47×</strong>Node.js transaction throughput</div>
+    </div>
+    <h2>Where the first build lost time</h2>
+    <p>The <a href="https://github.com/yllaw/medbun/actions/runs/50452529480">first comparison</a> compiled the server but left its packages on disk. A three-write transaction ran at about 33 requests per second on both machines. Bun JIT handled 51 to 52. Compiling the entry point alone left much of the work outside the bundle.</p>
+    <p>We <a href="https://github.com/yllaw/medbun/actions/runs/50452717263">tried smaller groups of packages</a>, then compiled the statically reachable server and telemetry modules together. Native libraries and dynamic code such as Bots can still load at runtime. Medplum’s application source stayed unchanged.</p>
+    <h2>Three runtimes on each machine</h2>
+    <p>Each table shows the median of six runs on one native Linux VM. The last column compares bundled AOT with Bun JIT. Higher throughput is better.</p>
+    @@RESULTS@@
+    <p>ARM64 Patient reads favored JIT by a small margin. Searches on that machine were effectively even. Transactions showed the clearest advantage over JIT on both machines.</p>
+    <h2>Less CPU per transaction</h2>
+    <p>Server CPU time fell from 9.55 to 7.58 ms per transaction on AMD64 and from 9.46 to 8.22 ms on ARM64 compared with JIT. The same 1,500 Observations persisted in each 500-transaction batch. On ARM64, PostgreSQL execution time stayed near 2.4 ms per transaction for all three runtimes.</p>
+    <p>Bundling helped in this workload. The tests don’t isolate one package or explain exactly which compiler optimization helped. The earlier experiment ran on separate VMs, so we use only the matched three-way run for the ratios above.</p>
+    <p>Bundling also costs disk space. In a local ARM64 build the compiled program grew from 18 MB to 127 MB. That file size is separate from the running server’s memory footprint. After the ARM64 transaction batches, the median working set was 118 MiB for bundled AOT and 359 MiB for JIT.</p>
+    <h2>Getting PostgreSQL spans back</h2>
+    <p>Bundled imports bypassed the module-loading hooks that OpenTelemetry normally uses. The <a href="https://github.com/yllaw/medbun/blob/main/bundle.ts">Medbun entry point</a> initializes Medplum’s telemetry SDK and applies the instrumentation to the modules the server uses.</p>
+    <p>Before timing, an authenticated FHIR search carried an incoming trace through HTTP and Express to PostgreSQL and Redis. Both machines exported 28 connected spans, including a query with Medplum’s row-count attribute. We disabled telemetry export and profiling during timing.</p>
+    <h2>How to interpret the numbers</h2>
+    <p>Six runtime orders, 16 clients, half a CPU and 2 GiB per server. We restored the seeded database between trials and warmed each workload. All 270,000 measured requests passed. This comparison used the experimental bundle that informed the release. Shared runners and synthetic data limit how closely it predicts your deployment.</p>
+    <p><a href="https://github.com/yllaw/medbun/actions/runs/50457276456">Workflow run ↗</a> · <a href="https://github.com/yllaw/medbun/tree/main/benchmarks/2026-12-19-bundled">Measurements and method ↗</a> · <a href="/#migration">Migration guide →</a></p>
+  </main>
+</body>
+</html>

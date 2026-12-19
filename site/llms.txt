@@ -11,6 +11,7 @@
 
 ## Benchmarks
 
+- [Bundled AOT, JIT and Node.js comparison](https://medbun.org/aot/)
 - [AMD64 results](https://medbun.org/?arch=amd64#benchmarks)
 - [ARM64 results](https://medbun.org/?arch=arm64#benchmarks)
 - [Reproduction guide](https://github.com/yllaw/medbun/blob/main/docs/run.md)
