@@ -1,6 +1,7 @@
 # ![Medbun, the Medplum FHIR server on Bun](docs/assets/medbun.svg)
 
 <p align="center">
+  <a href="https://yllaw.github.io/medbun/">Website</a> ·
   <a href="docs/migration.md"><strong>Switch from Medplum</strong></a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="docs/run.md">Run the tests</a> ·

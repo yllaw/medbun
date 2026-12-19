@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Medbun | Self-host the Medplum FHIR server on Bun</title>
+  <meta name="description" content="Run the Medplum FHIR server on Bun with a tested Docker image for Linux AMD64 and ARM64. Compare benchmarks and plan a reversible switch from Node.js.">
+  <link rel="canonical" href="https://yllaw.github.io/medbun/">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#13131d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Medbun · Self-host Medplum on Bun">
+  <meta property="og:description" content="Compare FHIR throughput, CPU, memory and latency. Try a tested Docker image on Linux AMD64 or ARM64.">
+  <meta property="og:url" content="https://yllaw.github.io/medbun/">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareSourceCode",
+      "name": "Medbun",
+      "url": "https://yllaw.github.io/medbun/",
+      "description": "Build and run the Medplum FHIR server with Bun.",
+      "codeRepository": "https://github.com/yllaw/medbun",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "runtimePlatform": "Bun"
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script src="copy.js" defer></script>
+</head>
+<body>
+  <header class="wrap">
+    <a href="./" class="brand" aria-label="Medbun home"><img src="mark.svg" width="39" height="37" alt="">med<span>bun</span></a>
+    <nav aria-label="Main">
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#migration">Migration</a>
+      <a class="star" href="https://github.com/yllaw/medbun">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5L7 14.5l-5-5 7-1Z"/></svg>
+        Star on GitHub
+      </a>
+    </nav>
+  </header>
+  <main>
+    <div class="hero wrap">
+      <div class="intro">
+        <p class="eyebrow">Open source <span> / </span> Apache 2.0</p>
+        <h1>Self-host <br>Medplum <em>on Bun.</em></h1>
+        <p class="lead">Medbun builds and runs the Medplum FHIR server with Bun. Swap the server image and keep your app, SDKs, database and queues.</p>
+        <div class="actions">
+          <a class="button" href="#migration">Get started <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="#benchmarks">See benchmarks <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 570 410" fill="none">
+          <defs>
+            <linearGradient id="pulse">
+              <stop stop-color="#ff9286" stop-opacity="0"/>
+              <stop offset=".21" stop-color="#ff9f78"/>
+              <stop offset=".5" stop-color="#fff4c2"/>
+              <stop offset=".82" stop-color="#ffb675"/>
+              <stop offset="1" stop-color="#ff9e94" stop-opacity="0"/>
+            </linearGradient>
+            <path id="trace" d="M0 225h45l9-12 15 24 20-65 16 119 20-89 10 23h243l13-22 11 36 28-129 22 185 20-91 12 21h86"/>
+            <path id="spark" d="M0-15Q1-1 13 0Q1 1 0 15Q-1 1-13 0Q-1-1 0-15" fill="#ffdb96"/>
+          </defs>
+          <g stroke="url(#pulse)" stroke-linecap="round" stroke-linejoin="round">
+            <use href="#trace" stroke-width="13" opacity=".08"/>
+            <use href="#trace" stroke-width="3"/>
+          </g>
+          <use href="#spark" x="155" y="95"/>
+          <use href="#spark" x="366" y="65"/>
+          <use href="#spark" x="400" y="316"/>
+          <circle cx="131" cy="119" r="3" fill="#ffd997"/>
+          <circle cx="394" cy="90" r="4" fill="#ffd997"/>
+          <circle cx="175" cy="302" r="4" fill="#ffd997"/>
+          <circle cx="484" cy="225" r="14" fill="#ffba8d" opacity=".18"/>
+          <circle cx="484" cy="225" r="5" fill="#ffda99"/>
+        </svg>
+        <img src="mark.svg" alt="" width="270" height="258">
+      </div>
+    </div>
+    <section class="bench" id="benchmarks">
+      <div class="wrap">
+        <p class="eyebrow">Medplum 5.3.1 <span> / </span> Linux ARM64</p>
+        <h2>Performance on half a CPU</h2>
+        <p class="lead">Medbun handled <strong>1.51× as many Patient reads per second</strong> as the official Node.js image. VM Bot throughput was too close to call.</p>
+        <fieldset>
+          <legend class="sr-only">Choose a benchmark metric</legend>
+          <input type="radio" class="sr-only" name="metric" id="throughput" checked><label for="throughput">Throughput</label>
+          <input type="radio" class="sr-only" name="metric" id="cpu"><label for="cpu">CPU</label>
+          <input type="radio" class="sr-only" name="metric" id="memory"><label for="memory">Memory</label>
+          <input type="radio" class="sr-only" name="metric" id="latency"><label for="latency">p95 latency</label>
+          <div class="chart">
+            <div class="key"><span>Medbun · Bun 1.5.0</span><span>Medplum · Node.js 24.22.1</span></div>
+            @@PANELS@@
+          </div>
+        </fieldset>
+        <p class="methods">Medians from five paired trials with 16 clients, 2 GiB per server and telemetry off. All 75,000 synthetic requests passed validation. “Too close” means the measured ranges overlap. Memory samples were taken after each batch.</p>
+        <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-18/REPORT.md">Read the methodology and results <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section class="wrap migrate" id="migration">
+      <div>
+        <p class="eyebrow">Linux AMD64 <span> / </span> ARM64</p>
+        <h2>Try Medbun in staging</h2>
+        <p class="lead">Match your exact Medplum version and revision. Use a restored copy of your data and keep your original image handy for rollback.</p>
+        <a class="button" href="https://github.com/yllaw/medbun/blob/main/docs/migration.md">Follow the migration guide <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="install">
+        <div class="terminal">
+          <code id="pull">docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0</code>
+          <button id="copy" hidden aria-label="Copy Docker command" title="Copy Docker command">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v8q0 2 2 2"/></svg>
+          </button>
+          <span role="status" id="copy-status"></span>
+        </div>
+        <a class="text-link" href="https://github.com/yllaw/medbun/pkgs/container/medbun">Browse Docker tags ↗</a>
+        <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/docs/self-hosting.md">Production checklist ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>Medbun is an independent open-source project.</p>
+    <a href="https://github.com/yllaw/medbun">GitHub</a>
+    <a href="https://github.com/yllaw/medbun/blob/main/LICENSE">License</a>
+    <a href="https://www.medplum.com/">Medplum</a>
+    <a href="https://bun.com/">Bun</a>
+  </footer>
+</body>
+</html>
