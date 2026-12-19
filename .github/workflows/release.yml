@@ -41,7 +41,7 @@ jobs:
           VERSION: ${{ steps.next.outputs.version }}
         run: |
           bun release.ts sync --version "$VERSION"
-          head -n 4 Dockerfile >> "$GITHUB_STEP_SUMMARY"
+          grep '^ARG [A-Z0-9_]*=' Dockerfile >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.next.outputs.version != ''
         with:

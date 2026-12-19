@@ -43,7 +43,7 @@ Install Git, Bun 1.5.0, and Docker with BuildKit and Compose v2 or later. Clone 
 git clone https://github.com/yllaw/medbun.git ../medbun
 MEDBUN_DIR=$(cd ../medbun && pwd)
 OVERRIDE="$MEDBUN_DIR/examples/compose.medbun.yaml"
-head -n 3 "$MEDBUN_DIR/Dockerfile"
+grep '^ARG [A-Z0-9_]*=' "$MEDBUN_DIR/Dockerfile"
 ```
 
 Compare `MEDPLUM_IMAGE` and `MEDPLUM_COMMIT` with the official image digest and the health check revision. **Keep the Medplum release and revision identical.** If your deployment uses another stable release, run `bun "$MEDBUN_DIR/release.ts" sync --version X.Y.Z` with that version. Review the new pins and [test that release separately](run.md). Stop if the pins still differ. Schedule any Medplum upgrade separately.
