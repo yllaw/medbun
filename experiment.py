@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Balanced paired runs with fixed work, restored fixtures and raw Docker metrics."""
 import http.client
+from functools import cache
 import json
 import os
 from pathlib import Path
@@ -18,10 +19,14 @@ class DockerConnection(http.client.HTTPConnection):
         self.sock.settimeout(20)
         self.sock.connect(endpoint[7:])
 
+@cache
+def docker_api_version():
+    return run('docker', 'version', '--format', '{{.Server.APIVersion}}')
+
 def stats(name):
     assert name in (SERVER, PG, REDIS)
     connection = DockerConnection('localhost')
-    connection.request('GET', f'/v1.41/containers/{name}/stats?stream=false&one-shot=true')
+    connection.request('GET', f'/v{docker_api_version()}/containers/{name}/stats?stream=false&one-shot=true')
     response = connection.getresponse()
     assert response.status == 200
     data = json.loads(response.read())

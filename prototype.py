@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Operate only this synthetic Docker project; never reads production configuration."""
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import time
 
+from release import IMAGE, NODE_IMAGE, check_server_version
+
 ROOT = Path(__file__).resolve().parent
 ARTIFACTS = ROOT / 'artifacts'
 BINARY = ROOT / 'binary-storage'
-IMAGE = 'medbun:5.2.9-bun1.4.4'
+IMAGES = {'node': NODE_IMAGE, 'bun': IMAGE}
 SERVER = 'medbun-server'
 PG = 'medbun-postgres-1'
 REDIS = 'medbun-redis-1'
@@ -38,7 +39,7 @@ def stop(label='last'):
         run('docker', 'rm', SERVER)
 
 def start(runtime, cpus='0.5', profile=False, telemetry=False):
-    assert runtime in ('node', 'bun')
+    image = IMAGES[runtime]
     args = ['docker', 'run', '--detach', '--name', SERVER,
             '--network', NETWORK, '--network-alias', 'server', '--cpus', cpus, '--memory', '2g',
             '--mount', f'type=bind,src={ROOT}/server-config.json,dst=/prototype/server-config.json,readonly',
@@ -47,25 +48,30 @@ def start(runtime, cpus='0.5', profile=False, telemetry=False):
     if telemetry:
         args += ['--env', 'OTLP_TRACE_ENDPOINT=http://collector:4318/v1/traces',
                  '--env', 'OTLP_METRICS_ENDPOINT=http://collector:4318/v1/metrics',
-                 '--env', 'OTEL_BSP_SCHEDULE_DELAY=1000', '--env', 'OTEL_METRIC_EXPORT_INTERVAL=1000']
-    args += ['--entrypoint', runtime, IMAGE]
+                 '--env', 'OTEL_BSP_SCHEDULE_DELAY=1000', '--env', 'OTEL_LOGS_EXPORTER=none']
     if profile:
-        args += ['--cpu-prof', '--cpu-prof-dir=/artifacts']
-    if runtime == 'node':
-        args += ['--experimental-loader=@opentelemetry/instrumentation/hook.mjs', '--import', './packages/server/dist/otel/instrumentation.js']
+        entrypoint = json.loads(run('docker', 'image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image))
+        args += ['--entrypoint', runtime, image, '--cpu-prof', '--cpu-prof-dir=/artifacts', *entrypoint[1:]]
     else:
-        args += ['--preload', './packages/server/dist/otel/instrumentation.js']
-    args += ['packages/server/dist/index.js', 'file:/prototype/server-config.json']
+        args.append(image)
+    args.append('file:/prototype/server-config.json')
     before = time.monotonic()
     run(*args)
-    for attempt in range(180):
+    executable = run('docker', 'inspect', '--format', '{{.Path}}', SERVER)
+    if Path(executable).name != runtime:
+        raise RuntimeError(f'Expected {runtime} as PID 1, found {executable}')
+    for attempt in range(600):
         state = run('docker', 'inspect', '--format', '{{.State.Running}}', SERVER)
         if state != 'true':
             raise RuntimeError(run('docker', 'logs', SERVER, check=False))
         health = run('docker', 'exec', SERVER, 'node', '-e',
                     'fetch("http://localhost:8103/healthcheck").then(async r=>{if(!r.ok)process.exit(1);console.log(await r.text())}).catch(()=>process.exit(1))', check=False)
         if health:
-            result = {'runtime': runtime, 'startupSeconds': time.monotonic() - before, 'health': json.loads(health)}
+            status = json.loads(health)
+            check_server_version(status['version'])
+            if not all(status.get(key) is True for key in ('ok', 'postgres', 'redis')):
+                raise RuntimeError(f'Unhealthy dependencies: {status}')
+            result = {'runtime': runtime, 'startupSeconds': time.monotonic() - before, 'health': status}
             print(json.dumps(result), flush=True)
             return result
         time.sleep(1)
@@ -76,20 +82,25 @@ def client(script, *args):
                '--network', NETWORK, '--cpus', '1', '--memory', '512m',
                '--mount', f'type=bind,src={ROOT},dst=/prototype,readonly',
                '--mount', f'type=bind,src={ARTIFACTS},dst=/artifacts',
-               '--entrypoint', 'node', IMAGE, f'/prototype/{script}', *args)
+               '--entrypoint', 'node', NODE_IMAGE, f'/prototype/{script}', *args)
 
 def snapshot():
     stop('seed')
     sql('CREATE EXTENSION IF NOT EXISTS pg_stat_statements', 'medplum')
     sql('VACUUM ANALYZE', 'medplum')
     sql('DROP DATABASE IF EXISTS prototype_seed')
-    sql('CREATE DATABASE prototype_seed TEMPLATE medplum')
+    sql('CREATE DATABASE prototype_seed TEMPLATE medplum STRATEGY FILE_COPY')
 
 def restore():
+    if not (ARTIFACTS / 'fixture.json').is_file() or not seed_exists():
+        raise RuntimeError('Restore requires the fixture and the prototype_seed database')
     stop()
     sql('DROP DATABASE medplum WITH (FORCE)')
-    sql('CREATE DATABASE medplum TEMPLATE prototype_seed')
+    sql('CREATE DATABASE medplum TEMPLATE prototype_seed STRATEGY FILE_COPY')
     run('docker', 'exec', REDIS, 'redis-cli', 'FLUSHALL')
+
+def seed_exists():
+    return sql("SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname='prototype_seed')") == 't'
 
 if __name__ == '__main__':
     action = sys.argv[1]
@@ -97,7 +108,7 @@ if __name__ == '__main__':
         stop()
         start(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else '0.5')
     elif action == 'seed':
-        exists = sql("SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname='prototype_seed')") == 't'
+        exists = seed_exists()
         if exists and (ARTIFACTS / 'fixture.json').exists():
             print('Synthetic seed snapshot already exists; leaving it unchanged.', flush=True)
         elif exists or (ARTIFACTS / 'fixture.json').exists():
@@ -105,6 +116,13 @@ if __name__ == '__main__':
         else:
             print(client('seed.mjs'), flush=True)
             snapshot()
+    elif action == 'native':
+        for runtime, image in IMAGES.items():
+            output = run('docker', 'run', '--rm', '--network', 'none',
+                         '--mount', f'type=bind,src={ROOT}/native-probe.mjs,dst=/probe.mjs,readonly',
+                         '--entrypoint', runtime, image, '/probe.mjs')
+            print(output, flush=True)
+            (ARTIFACTS / f'{runtime}-native.json').write_text(output)
     elif action == 'smoke':
         output = client('smoke.mjs')
         label = sys.argv[2] if len(sys.argv) > 2 else 'smoke'

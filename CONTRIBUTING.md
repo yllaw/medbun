@@ -1,17 +1,20 @@
 # Contribute to medbun
 
-The project measures whether unmodified Medplum behaves correctly and uses resources efficiently on Bun. Keep that comparison reproducible. Prefer a small runtime or instrumentation change that can be tested against the same upstream Node baseline.
+Keep the difference from Medplum limited to building and running the server with Bun. Send application changes upstream. Keep the upstream source, deployment contract, and dependencies intact. Compare the result with the matching official Node image.
+
+Use `python3 release.py sync` to prepare a maintenance update. Inspect the Dockerfile diff, the upstream server build script, and the official image entry point. Review changes to upstream release notes, migrations, and licenses. Keep Bun upgrades separate from upstream updates when possible.
 
 Useful contributions include quiet Linux benchmark runs, automatic tracing compatibility, broader upstream regression coverage, and tests for streaming, WebSockets and queue retries.
 
 Run the local checks before submitting a pull request.
 
 ```sh
-node --test metrics.test.mjs
+node --test metrics.test.mjs soak.test.mjs
+python3 -m unittest -v test_release test_telemetry
 python3 tools/verify-results.py
 ```
 
-For changes to launch commands or runtime configuration, run the Node and Bun smoke checks in [the run guide](docs/run.md). Do not include generated fixtures, local credentials, logs, patient data or your `artifacts/` directory in a pull request.
+For changes to release pins, build steps, or runtime configuration, run the native, smoke, and telemetry checks in [the run guide](docs/run.md). Record the results against the exact source revision. Review [production criteria](docs/self-hosting.md) before recommending a deployment. Do not include generated fixtures, local credentials, logs, patient data, or your `artifacts/` directory in a pull request.
 
 Add new benchmark results in a dated directory. Include the exact source revision, runtime and image versions, hardware, resource limits, data size, request count, concurrency, errors, warmup, run order and host contention. Preserve each run and explain any exclusions. Compare equivalent instrumentation and settings. Label sampled working set separately from peak memory and RSS.
 

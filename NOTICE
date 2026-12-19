@@ -1,7 +1,7 @@
 medbun
 Copyright 2026 medbun contributors
 
-This independent experiment runs the unmodified Medplum server with Bun.
+This independent project builds and runs the Medplum server with Bun.
 Medplum is developed by Orangebot, Inc. and Medplum contributors and is
 licensed under the Apache License, Version 2.0.
 "Medplum" is a registered trademark of Orangebot, Inc.

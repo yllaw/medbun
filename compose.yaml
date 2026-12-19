@@ -2,6 +2,8 @@ name: medbun
 services:
   postgres:
     image: postgres:16@sha256:4b7183ac05f8ef417db21fd72d71047a4238340c261d3cc3ddb6d579ab5071ae
+    init: true
+    stop_grace_period: 60s
     cpus: 2
     mem_limit: 1g
     command: [postgres, -c, shared_preload_libraries=pg_stat_statements, -c, 'default_transaction_isolation=repeatable read', -c, statement_timeout=60000, -c, max_connections=100]
@@ -13,9 +15,9 @@ services:
       - database:/var/lib/postgresql/data
     networks: [isolated]
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U prototype -d medplum]
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, prototype, -d, postgres, -t, '3']
       interval: 2s
-      timeout: 2s
+      timeout: 6s
       retries: 30
   redis:
     image: redis:7@sha256:d3be87a1060455213a204d2b0a7f04d45d19a16a98e85b3c37b7c33b5f0c489e

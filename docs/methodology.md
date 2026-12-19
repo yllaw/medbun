@@ -1,4 +1,6 @@
-# Measurement design
+# Measurement design for the October 2026 comparison
+
+These notes describe the [original results](../benchmarks/2026-10-28/REPORT.md). The current build compiles the server with Bun and compares it with the official Node image. New runs measure both compiler and runtime differences. Follow the [run guide](run.md) for current commands.
 
 Question: Does Medplum 5.2.9 run correctly on Bun 1.4.4, and does the change reduce server work or improve complete HTTP request throughput/latency relative to its shipped Node 24.22.1 runtime?
 
