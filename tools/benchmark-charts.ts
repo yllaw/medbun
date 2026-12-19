@@ -70,10 +70,10 @@ function panel(rows: Rows, index: number, [key, title, unit, decimals]: Metric) 
   return [...lines, '</g>'].join('\n');
 }
 
-function chart(rows: Rows, release: string, engines: { bun: string; node: string }) {
+export function chart(rows: Rows, release: string, engines: { bun: string; node: string }) {
   const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 862" width="1110" height="862" role="img" aria-labelledby="title desc">
 <title id="title">Medbun and the official Medplum server</title>
-<desc id="desc">Five-run median throughput, CPU time, working set and p95 latency. Each pair shows Medbun above Node.js. Labels compare Medbun with Node.js, or say “Too close” when the observed ranges overlap. See the adjacent results table for values.</desc>
+<desc id="desc">${rows.patient.bun.runs === 6 ? 'Six' : 'Five'}-run median throughput, CPU time, working set and p95 latency. Each pair shows Medbun above Node.js. Labels compare Medbun with Node.js, or say “Too close” when the observed ranges overlap. See the adjacent results table for values.</desc>
 <defs>
   <linearGradient id="bun"><stop stop-color="#ff867a"/><stop offset="1" stop-color="#ffcd88"/></linearGradient>
   <linearGradient id="node"><stop stop-color="#767bcd"/><stop offset="1" stop-color="#a6bcff"/></linearGradient>
@@ -93,14 +93,14 @@ text { font: 21px Arial, Helvetica, sans-serif }
     parts.push(`<rect x="${x}" y="36" width="28" height="14" rx="4" fill="url(#${runtime})"/><text x="${x + 39}" y="50">${label}</text>`);
   }
   parts.push(...metrics.map((metric, index) => panel(rows, index, metric)));
-  parts.push('<text x="40" y="841" class="detail">Medbun vs Node.js · Five-run medians · White marks show ranges · “Too close” means ranges overlap.</text>');
+  parts.push(`<text x="40" y="841" class="detail">Medbun vs Node.js · ${rows.patient.bun.runs === 6 ? 'Six' : 'Five'}-run medians · White marks show ranges · “Too close” means ranges overlap.</text>`);
   return [...parts, '</g>', '</svg>', ''].join('\n');
 }
 
-function tables(rows: Rows) {
+export function tables(rows: Rows) {
   const lines = [
-    '# Paired results', '',
-    'Values show the median and [minimum, maximum] of five runs per runtime. The change compares the Medbun median with the Node.js median. Only throughput favors higher values.', '',
+    rows.patient.bun.runs === 6 ? '# Bundled AOT vs Node.js' : '# Paired results', '',
+    'Values show the median and [minimum, maximum] of ' + (rows.patient.bun.runs === 6 ? 'six' : 'five') + ' runs per runtime. The change compares the Medbun median with the Node.js median. Only throughput favors higher values.', '',
   ];
   for (const [key, title, unit, decimals] of tableMetrics) {
     lines.push(`## ${title} in ${unit}`, '', '| Workload | Medbun | Medplum on Node.js | Change |', '| --- | ---: | ---: | ---: |');

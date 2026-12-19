@@ -1,9 +1,11 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { kinds, type Comparison, type Rows } from './summarize.ts';
-import { comparison, maximum, metrics, names, readRows, runtimes, workloads } from './tools/benchmark-charts.ts';
+import { comparison, maximum, metrics, names, runtimes, workloads } from './tools/benchmark-charts.ts';
+
+import { bundled } from './tools/bundled-results.ts';
 
 const site = `${import.meta.dir}/site`;
-const comparisons = `${import.meta.dir}/benchmarks/2026-12-19`;
+
 const assets = ['style.css', 'mark.svg', 'sitemap.xml', 'llm.txt', 'llms.txt', 'medbun-share.png', 'apple-touch-icon.png'];
 
 function readHighlight(row: Comparison) {
@@ -42,7 +44,9 @@ function* panels(arch: string, rows: Rows, maxima: number[]) {
 
 export async function buildSite(output: string) {
   if (existsSync(output) && readdirSync(output).length) throw new Error('Use an empty or new output directory');
-  const [amd64, arm64] = await Promise.all([readRows(`${comparisons}/amd64`), readRows(`${comparisons}/arm64`)]);
+  const [x86, arm] = await Promise.all([bundled('amd64'), bundled('arm64')]);
+  const { aot: amd64 } = x86;
+  const { aot: arm64 } = arm;
   const maxima = metrics.map(([key]) => Math.max(maximum(amd64, key), maximum(arm64, key)));
   const values = {
     PANELS: [...panels('amd64', amd64, maxima), ...panels('arm64', arm64, maxima)].join('\n'),
@@ -62,6 +66,20 @@ export async function buildSite(output: string) {
   for (const asset of assets) copyFileSync(`${site}/${asset}`, `${output}/${asset}`);
   await Bun.write(`${output}/controls.js`, bundle.outputs[0]);
   await Bun.write(`${output}/index.html`, page);
+  const article = await Bun.file(`${site}/aot.html.in`).text();
+  const results = [x86, arm].map(({aot, jit}, i) => {
+    const arch = i === 0 ? 'AMD64' : 'ARM64';
+    const rows = kinds.map(kind => {
+      const values = [aot[kind].node, jit[kind].bun, aot[kind].bun].map(s => s.successRps.median);
+      const delta = (values[2] / values[1] - 1) * 100;
+      const change = Math.abs(delta) < 0.05 ? 'Even' : (delta > 0 ? '+' : '') + delta.toFixed(1) + '%';
+      return `<tr><th scope="row">${workloads[kind]}</th>${values.map(n => '<td>' + n.toFixed(2) + '</td>').join('')}<td>${change}</td></tr>`;
+    });
+    return `<div class="scroll"><table><caption>${arch} · requests per second</caption>
+      <thead><tr><th>Workload</th><th>Node.js</th><th>Bun JIT</th><th>Bundled AOT</th><th>AOT vs JIT</th></tr></thead>
+      <tbody>${rows.join('')}</tbody></table></div>`;
+  });
+  await Bun.write(`${output}/aot/index.html`, article.replace('@@RESULTS@@', results.join('\n')));
 }
 
 if (import.meta.main) {

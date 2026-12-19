@@ -1,0 +1,7 @@
+2565e5f59002377199f99311a35d86156912fb42 50457276456 arm64 ghcr.io/yllaw/medbun@sha256:72d6837b4d61963c6334d32f74f6641e3f222c474a17c784b27da7a1b4d1248b
+Model name:                              Neoverse-N2
+arm64 sha256:82efa19646e32251b7e37caf00d01cf4e607c30aa9ba6a41c54a8237c1681f02 ["node","--experimental-loader=@opentelemetry/instrumentation/hook.mjs","--import","./packages/server/dist/otel/instrumentation.js","packages/server/dist/index.js"]
+arm64 sha256:2c3e85d47fb8928f261d74c9e90daa161d437acbe850fd683caaf79bf7a6241d ["bun","--preload","./packages/server/dist/otel/instrumentation.js","--preload","./medbun-preload.ts","./packages/server/dist/index.js"]
+arm64 sha256:44100225119b6cbbf67a5dd8544284486b809f4ab6c49f1c311b53b7f25ee3da ["bun","--aot-program-file","./medbun.aot"]
+3c0e4d647271c65a5f824da1f82139614b131e93d1dd73466814def918bfdf99  lab/full.aot
+1|123|60|f

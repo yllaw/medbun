@@ -60,7 +60,9 @@ bun tools/benchmark-charts.ts artifacts/comparison
 
 Open `artifacts/comparison/comparison.svg` and `artifacts/comparison/results.md`. The exporter checks every measured response, timing summary, health result, and server exit. It keeps the per-run counters needed to reproduce the chart. Review the [contribution guidelines](../CONTRIBUTING.md) before sharing a run.
 
-Verify both [cloud comparisons](../benchmarks/2026-12-19/REPORT.md), the [local ARM64 comparison](../benchmarks/2026-12-18/REPORT.md) and the [October experiment](../benchmarks/2026-10-28/REPORT.md) without Docker or changes to the published files.
+Rebuild the [bundled AOT comparison](../benchmarks/2026-12-19-bundled/REPORT.md) with `bun tools/bundled-results.ts`. Add `--check` to verify the published graphics without writing files.
+
+Verify both earlier [cloud comparisons](../benchmarks/2026-12-19/REPORT.md), the [local ARM64 comparison](../benchmarks/2026-12-18/REPORT.md) and the [October experiment](../benchmarks/2026-10-28/REPORT.md) without Docker or changes to the published files.
 
 ```sh
 for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/amd64 benchmarks/2026-12-19/arm64; do

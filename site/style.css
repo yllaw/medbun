@@ -169,3 +169,19 @@ footer p { margin-right: auto }
 @media (max-width: 360px) {
   .brand { font-size: 1.35rem }
 }
+
+.study { max-width: 820px; padding: 48px 0 90px }
+.study h1 { font-size: clamp(2.2rem, 5vw, 3.85rem) }
+.study h2 { margin-top: 46px; font-size: clamp(1.6rem, 3vw, 2.1rem) }
+.study p:not(.eyebrow) { color: var(--muted); line-height: 1.7; margin-bottom: 18px }
+.study a { color: var(--orange); text-decoration: underline; text-underline-offset: 4px }
+.findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 16px; margin: 32px 0 }
+.findings div, .scroll { border: 1px solid var(--line); background: #1c1c29; border-radius: 16px }
+.findings div { padding: 22px; font-size: .92rem }
+.findings strong { display: block; font-size: 3.3rem; letter-spacing: -.045em; color: var(--orange) }
+.scroll { overflow-x: auto; margin-bottom: 22px }
+.study table { width: 100%; text-align: right; border-collapse: collapse; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: .92rem }
+.study th:first-child, .study caption { text-align: left }
+.study caption { font-weight: 700; padding: 18px; color: var(--sky) }
+.study th, .study td { padding: 11px 16px; border-top: 1px solid var(--line) }
+.study td:nth-child(4) { font-weight: 700; color: var(--orange) }

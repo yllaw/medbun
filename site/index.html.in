@@ -117,7 +117,7 @@
         </div>
         <div aria-live="polite" aria-atomic="true">
           <div class="amd64">
-            <p class="machine">Intel Xeon 6975P-C · GitHub Actions</p>
+            <p class="machine">AMD EPYC 7763 · GitHub Actions</p>
             <p class="lead">@@AMD64_READS@@</p>
           </div>
           <div class="arm64">
@@ -132,16 +132,17 @@
           <input type="radio" class="sr-only" name="metric" id="memory"><label for="memory">Memory</label>
           <input type="radio" class="sr-only" name="metric" id="latency"><label for="latency">p95 latency</label>
           <div class="chart">
-            <div class="key"><span>Medbun · Bun 1.5.0</span><span>Medplum · Node.js 24.22.1</span></div>
+            <div class="key"><span>Medbun · Bun 1.5 AOT</span><span>Medplum · Node.js 24.22.1</span></div>
             @@PANELS@@
           </div>
         </fieldset>
-        <p class="methods">These results use the original Bun image before AOT compilation. Each VM completed 75,000 validated requests across five paired trials with 16 clients, 2 GiB per server and telemetry off. Bars show medians on the same scale across hosts. “Too close” means the ranges overlap. Memory was sampled after each batch.</p>
+        <p class="methods">Each VM completed 135,000 validated requests across all six orders of Node.js, Bun JIT and bundled AOT with 16 clients, 2 GiB per server and telemetry off. Bars show medians on the same scale across hosts. “Too close” means the ranges overlap. Memory was sampled after each batch.</p>
         <p class="methods">Compare Bun with Node.js on each VM. Processor models and background load differed between the two VMs.</p>
+        <p><a class="text-link" href="/aot/">Why bundling changed AOT performance · Compare all three runtimes →</a></p>
         <div class="sources">
-          <a class="text-link amd64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19/amd64/results.md">AMD64 results and ranges ↗</a>
-          <a class="text-link arm64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19/arm64/results.md">ARM64 results and ranges ↗</a>
-          <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19/REPORT.md">How we tested ↗</a>
+          <a class="text-link amd64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19-bundled/amd64/results.md">AMD64 results and ranges ↗</a>
+          <a class="text-link arm64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19-bundled/arm64/results.md">ARM64 results and ranges ↗</a>
+          <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19-bundled/REPORT.md">How we tested ↗</a>
         </div>
       </div>
     </section>
@@ -154,7 +155,7 @@
       </div>
       <div class="install">
         <div class="terminal">
-          <code id="pull">docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-aot</code>
+          <code id="pull">docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-bundled-aot</code>
           <button data-copy="pull" hidden aria-label="Copy Docker command" title="Copy Docker command">
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v8q0 2 2 2"/></svg>
           </button>

@@ -1,0 +1,7 @@
+2565e5f59002377199f99311a35d86156912fb42 50457276456 amd64 ghcr.io/yllaw/medbun@sha256:72d6837b4d61963c6334d32f74f6641e3f222c474a17c784b27da7a1b4d1248b
+Model name:                              AMD EPYC 7763 64-Core Processor
+amd64 sha256:bc1f97e1f141dc9afef2d8e63f6e8523bee3b3b6eeb00d8634806f0752fac2f0 ["node","--experimental-loader=@opentelemetry/instrumentation/hook.mjs","--import","./packages/server/dist/otel/instrumentation.js","packages/server/dist/index.js"]
+amd64 sha256:afb3080a400b49751adf757ebf82ff16e9ccfa2ca289f902f031c617eec89c4c ["bun","--preload","./packages/server/dist/otel/instrumentation.js","--preload","./medbun-preload.ts","./packages/server/dist/index.js"]
+amd64 sha256:7484706e8a1a4f86fa25766a54235a431989bf62e2ae6d670681d770374078a0 ["bun","--aot-program-file","./medbun.aot"]
+0991c64227671435f70734cde06169991d702e211bdacbaedb5d5f03c9801a9d  lab/full.aot
+1|123|60|f
