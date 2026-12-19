@@ -1,8 +1,13 @@
 # ![Medbun, the Medplum FHIR server on Bun](docs/assets/medbun.svg)
 
 <p align="center">
+  <a href="docs/migration.md"><strong>Migration guide</strong></a> ·
+  <a href="https://medbun.org/#agent"><strong>Copy migration prompt</strong></a> ·
+  <a href="https://medbun.org/llm.txt"><strong>llm.txt</strong></a>
+</p>
+
+<p align="center">
   <a href="https://medbun.org/">medbun.org</a> ·
-  <a href="docs/migration.md"><strong>Switch from Medplum</strong></a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="docs/run.md">Run the tests</a> ·
   <a href="docs/self-hosting.md">Production checklist</a>
@@ -10,9 +15,7 @@
 
 Medbun builds and runs the [Medplum](https://github.com/medplum/medplum) FHIR server with [Bun](https://bun.com). If you already self-host Medplum, you can change one server image and keep your web app, SDKs, API endpoints, database, and queues.
 
-**Start in staging.** The [migration guide](docs/migration.md) walks through matching your release, protecting uploaded files, switching with Docker Compose, and rolling back to the official Node.js image.
-
-**Using a coding agent?** [Copy the migration prompt](https://medbun.org/#agent) or open [llm.txt](https://medbun.org/llm.txt). It asks your agent to check the deployment, prepare a reversible change and rehearse rollback in staging.
+Follow the guide or paste the migration prompt into your coding agent. Match your Medplum release and revision, then test the switch and rollback in staging before going live.
 
 ## Benchmarks
 
@@ -49,7 +52,7 @@ All **150,000 synthetic requests** passed validation. Each GitHub-hosted VM ran 
 
 [Setup and limitations](benchmarks/2026-12-19/REPORT.md) · [Reproduce the charts](docs/run.md#measure) · [Workflow run](https://github.com/yllaw/medbun/actions/runs/50438442659)
 
-## Try Medbun
+## Run Medplum on Bun
 
 Pull a [tested Linux image](https://github.com/yllaw/medbun/pkgs/container/medbun) for AMD64 or ARM64. Match the Medplum version you already run.
 

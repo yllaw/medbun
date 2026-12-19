@@ -7,17 +7,31 @@
   <meta name="description" content="Run the Medplum FHIR server on Bun with a tested Docker image for Linux AMD64 and ARM64. Compare benchmarks and plan a reversible switch from Node.js.">
   <link rel="canonical" href="https://medbun.org/">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://medbun.org/apple-touch-icon.png">
   <meta name="theme-color" content="#13131d">
+  <meta name="robots" content="max-image-preview:large">
+  <meta property="og:site_name" content="Medbun">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Medbun · Self-host Medplum on Bun">
-  <meta property="og:description" content="Compare Medplum on Bun and Node.js on Linux AMD64 and ARM64. Explore FHIR throughput, CPU, memory and latency.">
+  <meta property="og:description" content="Swap one Docker image and keep your app, SDKs, and database. Compare FHIR benchmarks on AMD64 and ARM64.">
   <meta property="og:url" content="https://medbun.org/">
+  <meta property="og:image" content="https://medbun.org/medbun-share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A smiling bun on a heartbeat trace above the Medbun wordmark and the tagline “Self-host Medplum on Bun.”">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Medbun · Self-host Medplum on Bun">
+  <meta name="twitter:description" content="Swap one Docker image and keep your app, SDKs, and database. Compare FHIR benchmarks on AMD64 and ARM64.">
+  <meta name="twitter:image" content="https://medbun.org/medbun-share.png">
+  <meta name="twitter:image:alt" content="A smiling bun on a heartbeat trace above the Medbun wordmark and the tagline “Self-host Medplum on Bun.”">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "SoftwareSourceCode",
       "name": "Medbun",
       "url": "https://medbun.org/",
+      "image": "https://medbun.org/medbun-share.png",
       "description": "Build and run the Medplum FHIR server with Bun.",
       "codeRepository": "https://github.com/yllaw/medbun",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -33,9 +47,9 @@
     <nav aria-label="Main">
       <a href="#benchmarks">Benchmarks</a>
       <a href="#migration">Migration</a>
-      <a class="star" href="https://github.com/yllaw/medbun">
+      <a class="star" href="https://github.com/yllaw/medbun" aria-label="Star on GitHub">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5L7 14.5l-5-5 7-1Z"/></svg>
-        Star on GitHub
+        <span>Star on GitHub</span>
       </a>
     </nav>
   </header>
@@ -44,10 +58,21 @@
       <div class="intro">
         <p class="eyebrow">Open source <span> / </span> Apache 2.0</p>
         <h1>Self-host <br>Medplum <em>on Bun.</em></h1>
-        <p class="lead">Medbun builds and runs the Medplum FHIR server with Bun. Swap the server image and keep your app, SDKs, database and queues.</p>
-        <div class="actions">
-          <a class="button" href="#migration">Get started <span aria-hidden="true">→</span></a>
-          <a class="text-link" href="#benchmarks">See benchmarks <span aria-hidden="true">↓</span></a>
+        <p class="lead">Medbun builds and runs the Medplum FHIR server with Bun. Swap the server image and keep your app, SDKs, database, and queues.</p>
+        <div class="agent" id="agent">
+          <div class="actions">
+            <a class="button" href="https://github.com/yllaw/medbun/blob/main/docs/migration.md">Migration guide <span aria-hidden="true">→</span></a>
+            <button data-copy="migration-prompt" hidden>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v8q0 2 2 2"/></svg>
+              Copy migration prompt
+            </button>
+            <span role="status" class="copy-status"></span>
+          </div>
+          <details>
+            <summary>Preview agent prompt</summary>
+            <pre id="migration-prompt">@@PROMPT@@</pre>
+          </details>
+          <a class="text-link" href="llm.txt">llm.txt ↗</a>
         </div>
       </div>
       <div class="art" aria-hidden="true">
@@ -123,8 +148,8 @@
     <section class="wrap migrate" id="migration">
       <div>
         <p class="eyebrow">Linux AMD64 <span> / </span> ARM64</p>
-        <h2>Try Medbun in staging</h2>
-        <p class="lead">Match your exact Medplum version and revision. Use a restored copy of your data and keep your original image handy for rollback.</p>
+        <h2>Run Medplum on Bun</h2>
+        <p class="lead">Match your Medplum version and revision. Test the switch in staging and rehearse rollback to your original image before going live.</p>
         <a class="button" href="https://github.com/yllaw/medbun/blob/main/docs/migration.md">Follow the migration guide <span aria-hidden="true">→</span></a>
       </div>
       <div class="install">
@@ -137,26 +162,6 @@
         </div>
         <a class="text-link" href="https://github.com/yllaw/medbun/pkgs/container/medbun">Browse Docker tags ↗</a>
         <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/docs/self-hosting.md">Production checklist ↗</a>
-      </div>
-      <div class="agent" id="agent">
-        <div class="agent-heading">
-          <div>
-            <h3>Use a coding agent</h3>
-            <p>Copy the prompt to plan a staging switch and rehearse rollback.</p>
-          </div>
-          <div class="prompt-actions">
-            <a class="text-link" href="llm.txt">llm.txt ↗</a>
-            <button data-copy="migration-prompt" hidden>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v8q0 2 2 2"/></svg>
-              Copy migration prompt
-            </button>
-            <span role="status" class="copy-status"></span>
-          </div>
-        </div>
-        <details>
-          <summary>Preview prompt</summary>
-          <pre id="migration-prompt">@@PROMPT@@</pre>
-        </details>
       </div>
     </section>
   </main>

@@ -1,6 +1,8 @@
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -11,6 +13,23 @@ ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / 'build_site.py'
 DATA = ROOT / 'benchmarks' / '2026-12-19'
 ARCHES = ('amd64', 'arm64')
+
+
+class HeadTags(HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.meta = {}
+        self.links = {}
+        self.feed(page.partition('</head>')[0])
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'meta':
+            for key in ('property', 'name'):
+                if key in attrs:
+                    self.meta[key, attrs[key]] = attrs['content']
+        elif tag == 'link':
+            self.links[attrs['rel']] = attrs['href']
 
 
 class SiteTests(unittest.TestCase):
@@ -24,16 +43,39 @@ class SiteTests(unittest.TestCase):
 
     def test_public_files_and_agent_prompt(self):
         self.assertEqual({p.name for p in self.output.iterdir()},
-                         {'index.html', 'style.css', 'controls.js', 'mark.svg', 'sitemap.xml', 'llm.txt', 'llms.txt'})
+                         {'index.html', 'style.css', 'controls.js', 'mark.svg', 'sitemap.xml', 'llm.txt', 'llms.txt',
+                          'medbun-share.png', 'apple-touch-icon.png'})
         prompt = (self.output / 'llm.txt').read_text()
         self.assertIn('https://medbun.org/llm.txt', (self.output / 'llms.txt').read_text())
         self.assertIn('Leave production unchanged.', prompt)
         preview = re.search(r'<pre id="migration-prompt">.*?</pre>', self.page, re.S)
         self.assertEqual(ElementTree.fromstring(preview.group()).text, prompt)
         self.assertIn('data-copy="migration-prompt"', self.page)
-        self.assertIn('rel="canonical" href="https://medbun.org/"', self.page)
         self.assertIn('<loc>https://medbun.org/</loc>', (self.output / 'sitemap.xml').read_text())
         self.assertNotRegex(self.page, r'@@\w+@@')
+
+    def test_link_previews(self):
+        head = HeadTags(self.page)
+        root = 'https://medbun.org/'
+        self.assertEqual(head.links['canonical'], root)
+        self.assertEqual(head.links['apple-touch-icon'], root + 'apple-touch-icon.png')
+        self.assertEqual(head.meta['property', 'og:url'], root)
+        self.assertEqual(head.meta['property', 'og:site_name'], 'Medbun')
+        self.assertEqual(head.meta['property', 'og:type'], 'website')
+        self.assertEqual(head.meta['property', 'og:image'], root + 'medbun-share.png')
+        self.assertEqual(head.meta['property', 'og:image:type'], 'image/png')
+        self.assertEqual(head.meta['name', 'twitter:card'], 'summary_large_image')
+        for field in ('title', 'description', 'image', 'image:alt'):
+            value = head.meta['property', 'og:' + field]
+            self.assertTrue(value.strip())
+            self.assertEqual(head.meta['name', 'twitter:' + field], value)
+
+        size = tuple(int(head.meta['property', 'og:image:' + axis]) for axis in ('width', 'height'))
+        self.assertEqual(size, (1200, 630))
+        for asset, dimensions in [('medbun-share.png', size), ('apple-touch-icon.png', (180, 180))]:
+            png = (self.output / asset).read_bytes()
+            self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(struct.unpack_from('>II', png, 16), dimensions)
 
     def test_cloud_exports_identify_one_run_and_image(self):
         sources = []

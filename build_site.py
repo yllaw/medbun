@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent
 SITE = ROOT / 'site'
 COMPARISONS = ROOT / 'benchmarks' / '2026-12-19'
 CHARTS = runpy.run_path(str(ROOT / 'tools' / 'benchmark-charts.py'))
-ASSETS = ('style.css', 'controls.js', 'mark.svg', 'sitemap.xml', 'llm.txt', 'llms.txt')
+ASSETS = ('style.css', 'controls.js', 'mark.svg', 'sitemap.xml', 'llm.txt', 'llms.txt',
+          'medbun-share.png', 'apple-touch-icon.png')
 
 
 def read_highlight(row):
