@@ -47,17 +47,24 @@ python3 experiment.py measure
 python3 summarize.py
 ```
 
-`measure` runs five counterbalanced pairs. It restores the database before each trial and writes fresh results under the ignored `artifacts/` directory. The profiler and pilot results are excluded from the measured summary. The published sample remains under `benchmarks/2026-10-28/`.
+`measure` runs five pairs and alternates which runtime starts each pair. It restores the database before each trial and writes fresh results under the ignored `artifacts/` directory. The profiler and pilot results are excluded from the measured summary.
 
-You can reconstruct the published table without Docker.
+## Generate comparison graphics
+
+Use the same images for `prototype.py native` and `experiment.py measure`. Keep one release per checkout. Choose a new output directory.
 
 ```sh
-python3 summarize.py benchmarks/2026-10-28
+python3 tools/benchmark-data.py artifacts artifacts/comparison
+python3 tools/benchmark-charts.py artifacts/comparison
 ```
 
-This command rewrites that directory's `summary.json` from its per-run resource files. The following command checks the published result without changing files.
+Open `artifacts/comparison/comparison.svg` and `artifacts/comparison/results.md`. The exporter checks every measured response, timing summary, health result, and server exit. It keeps the per-run counters needed to reproduce the chart. Review the [contribution guidelines](../CONTRIBUTING.md) before sharing a run.
+
+Verify the [December comparison](../benchmarks/2026-12-18/REPORT.md) and [October experiment](../benchmarks/2026-10-28/REPORT.md) without Docker or changes to the published files.
 
 ```sh
+python3 tools/benchmark-data.py --check benchmarks/2026-12-18/paired
+python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
 python3 tools/verify-results.py
 ```
 

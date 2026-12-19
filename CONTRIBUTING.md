@@ -10,11 +10,13 @@ Run the local checks before submitting a pull request.
 
 ```sh
 node --test metrics.test.mjs soak.test.mjs
-python3 -m unittest -v test_release test_telemetry
+python3 -m unittest -v test_release test_telemetry test_benchmark_data
+python3 tools/benchmark-data.py --check benchmarks/2026-12-18/paired
+python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
 python3 tools/verify-results.py
 ```
 
-For changes to release pins, build steps, or runtime configuration, run the native, smoke, and telemetry checks in [the run guide](docs/run.md). Record the results against the exact source revision. Review [production criteria](docs/self-hosting.md) before recommending a deployment. Do not include generated fixtures, local credentials, logs, patient data, or your `artifacts/` directory in a pull request.
+With Docker Compose installed, run `python3 -m unittest -v test_migration` to verify the staging override. For changes to release pins, build steps, or runtime configuration, run the native, smoke, and telemetry checks in [the run guide](docs/run.md). Record the results against the exact source revision. Review [production criteria](docs/self-hosting.md) before recommending a deployment. Do not include generated fixtures, local credentials, logs, patient data, or your `artifacts/` directory in a pull request.
 
 Add new benchmark results in a dated directory. Include the exact source revision, runtime and image versions, hardware, resource limits, data size, request count, concurrency, errors, warmup, run order and host contention. Preserve each run and explain any exclusions. Compare equivalent instrumentation and settings. Label sampled working set separately from peak memory and RSS.
 
