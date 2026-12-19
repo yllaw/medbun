@@ -12,7 +12,7 @@ The local Linux ARM64 comparison used [Medplum 5.3.1](https://github.com/medplum
 | Application behavior | Both passed all nine [smoke checks](../smoke.mjs) on the same restored fixture. The checks cover OAuth, denial of anonymous access, invalid FHIR, ordered search, transaction persistence and rollback, local Bot execution, queued subscription delivery, and project isolation. |
 | Runtime rollback | After Bun stopped, the same-release official Node image read the same 23 Observation IDs for a test Patient, including three new writes, and executed the stored Bot. Both processes exited with status zero. The test kept the database and local binary directory in place. |
 | Automatic tracing | Both runtimes propagated the supplied W3C trace context through a named FHIR HTTP route, Express middleware, a PostgreSQL query and Redis operations. Both exported 22 spans for the search probe. |
-| Export controls | The manual trace canary exported one span on each runtime. Both servers exported data points for HTTP request duration, FHIR reads and searches, and Bot execution time. |
+| Export controls | Both images exported the manual canary and its HTTP child span. Both servers exported data points for HTTP request duration, FHIR reads and searches, and Bot execution time. |
 
 ### Sustained traffic
 
@@ -42,7 +42,9 @@ The initial Bun build exported HTTP, PostgreSQL and Redis spans but lost Express
 
 The first short trials ended before the SDK's 60-second metric export. The [local collector](../otel-collector.mjs) now counts decoded metric data points. The manual trace canary disables the unused log and metric exporters to prevent unrelated retries. In staging, set `OTLP_TRACE_ENDPOINT` and `OTLP_METRICS_ENDPOINT` to your collector's HTTP endpoints and verify the signals you use. Check outbound calls and background work separately.
 
-Both runs produced the same set of span names. Only Node exported `http.client.request.duration`, `v8js.gc.duration` and `v8js.resource.active` in these trials. Review dashboards that depend on these signals. The isolated workload did not exercise real outbound integrations.
+The [ten-minute runs](https://github.com/yllaw/medbun/tree/fc06a03218f067bd6a4bbca394754b95564cf1ac) produced the same set of span names. Only Node exported `http.client.request.duration`, `v8js.gc.duration` and `v8js.resource.active` in those runs.
+
+A separate loopback test showed that named `node:http` imports on Bun still used the original function after the SDK instrumented the module. The preload now calls `syncBuiltinESMExports()`. On retest, `http.get` propagated a child span and exported client duration on both runtimes. The [canary](../otel-canary.mjs) checks the header at the receiver and verifies both spans. Native `fetch` sent no trace header on either runtime in the loopback test. Check real integrations directly and review dashboards that depend on V8-specific signals.
 
 ### Synthetic fixture and PostgreSQL
 

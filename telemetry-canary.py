@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Positive control for the SDK/export transport, separate from auto-instrumentation."""
+"""Check manual export and outgoing HTTP propagation through the image's actual preload chain."""
 import json
 from prototype import ROOT, ARTIFACTS, IMAGES, NETWORK, run
 COLLECTOR = 'medbun-collector'
@@ -13,17 +13,19 @@ for runtime in ('node', 'bun'):
         '--mount', f'type=bind,src={ARTIFACTS},dst=/artifacts',
         '--entrypoint', 'node', IMAGES['node'], '/prototype/otel-collector.mjs', label)
     try:
-        options = ['--import', './packages/server/dist/otel/instrumentation.js'] if runtime == 'node' else ['--preload', './packages/server/dist/otel/instrumentation.js']
+        entry = json.loads(run('docker', 'image', 'inspect', '--format', '{{json .Config.Entrypoint}}', IMAGES[runtime]))
         print(run('docker', 'run', '--rm', '--network', NETWORK, '--cpus', '1', '--memory', '1g',
                   '--mount', f'type=bind,src={ROOT},dst=/prototype,readonly',
                   '--env', 'OTLP_TRACE_ENDPOINT=http://collector:4318/v1/traces',
                   '--env', 'OTEL_LOGS_EXPORTER=none',
                   '--env', 'OTEL_METRICS_EXPORTER=none',
-                  '--entrypoint', runtime, IMAGES[runtime], *options, '/prototype/otel-canary.mjs'), flush=True)
+                  '--entrypoint', runtime, IMAGES[runtime], *entry[1:-1], '/prototype/otel-canary.mjs'), flush=True)
         report = json.loads(path.read_text())
-        if report['decodeErrors'] or report['scopes'].get('prototype-canary') != 1:
-            raise RuntimeError(f'{runtime} failed the manual span export check')
-        print(f'{runtime} exported one manual span', flush=True)
+        scopes = report['scopes']
+        if (report['decodeErrors'] or scopes.get('prototype-canary') != 1
+                or scopes.get('@opentelemetry/instrumentation-http') != 1):
+            raise RuntimeError(f'{runtime} failed the manual and outgoing HTTP span check')
+        print(f'{runtime} exported one manual span and one HTTP child span', flush=True)
     finally:
         run('docker', 'stop', '--time', '5', COLLECTOR)
         run('docker', 'rm', COLLECTOR)

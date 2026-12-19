@@ -63,7 +63,7 @@ python3 tools/verify-results.py
 
 ## Check traces and metrics
 
-The first command restores the synthetic snapshot for each runtime. The second sends one manual span per runtime to check the exporter independently.
+The first command restores the synthetic snapshot for each runtime. The second runs a manual span under the image's preload chain, calls the local receiver using a named `node:http` import and checks the outgoing trace header and both exported spans.
 
 ```sh
 python3 telemetry.py

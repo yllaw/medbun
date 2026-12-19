@@ -44,6 +44,10 @@ function save() {
   renameSync(filename + '.tmp', filename);
 }
 createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/traceparent') {
+    res.end(req.headers.traceparent ?? '');
+    return;
+  }
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   let body = Buffer.concat(chunks);
