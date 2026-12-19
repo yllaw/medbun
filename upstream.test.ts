@@ -1,0 +1,47 @@
+import { expect, test } from 'bun:test';
+import { BUN_VERSION } from './release.ts';
+import { PACKAGES, pages, pending } from './upstream.ts';
+
+function release(tag_name: string) {
+  return { tag_name, published_at: '2026-12-17', draft: false, prerelease: false };
+}
+
+function container(...tags: string[]) {
+  return { metadata: { container: { tags } } };
+}
+
+test('discover the newest missing stable release, then catch up on older ones', () => {
+  const releases = [release('v5.9.0'), release('v5.10.0'), release('v5.3.0')];
+  const latest = `5.10.0-bun${BUN_VERSION}-aot`;
+  const older = `5.9.0-bun${BUN_VERSION}-aot`;
+  const packages = [container(`${latest}-amd64`, `5.10.0-bun${BUN_VERSION}`, '5.10.0-bun1.4.0')];
+  expect(pending(releases, packages)).toEqual({ version: '5.10.0', tag: latest });
+  packages.push(container(latest));
+  expect(pending(releases, packages)).toEqual({ version: '5.9.0', tag: older });
+  packages.push(container(older));
+  expect(pending(releases, packages)).toBeUndefined();
+});
+
+test('only published stable versions at or above the minimum can be requested', () => {
+  const releases = [
+    release('v5.3.1'), release('v5.3.2'), { ...release('v5.3.3'), draft: true },
+    { ...release('v5.4.0'), prerelease: true }, { ...release('v6.0.0'), published_at: null },
+    release('v6.1.0-rc.0'), release('v5.3.0'),
+  ];
+  expect(pending(releases, [])?.version).toBe('5.3.2');
+  expect(pending(releases, [], '5.3.1')?.version).toBe('5.3.1');
+  expect(pending(releases, [container(`5.3.1-bun${BUN_VERSION}-aot`)], '5.3.1')).toBeUndefined();
+  for (const version of ['5.3.0', '5.3.3', '5.4.0', '6.0.0', '6.1.0-rc.0', '5.3.1\nother=value']) {
+    expect(() => pending(releases, [], version)).toThrow();
+  }
+});
+
+test('pagination combines all pages and treats only a missing package as empty', () => {
+  const paginated = () => ({ success: true, stdout: Buffer.from('[[1,2],[3]]'), stderr: Buffer.alloc(0) });
+  const missing = () => ({ success: false, stdout: Buffer.alloc(0), stderr: Buffer.from('gh: Not Found (HTTP 404)') });
+  const denied = () => ({ success: false, stdout: Buffer.alloc(0), stderr: Buffer.from('gh: Forbidden (HTTP 403)') });
+  expect(pages<number>(PACKAGES, paginated)).toEqual([1, 2, 3]);
+  expect(pages(PACKAGES, missing)).toEqual([]);
+  expect(() => pages('releases', missing)).toThrow('404');
+  expect(() => pages(PACKAGES, denied)).toThrow('403');
+});

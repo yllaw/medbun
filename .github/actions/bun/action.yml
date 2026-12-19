@@ -1,0 +1,23 @@
+name: Install pinned Bun
+description: Install the verified Bun 1.5 compiler and type declarations on native Linux runners.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        case "$(uname -m)" in
+          x86_64)  arch=x64; checksum=a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e ;;
+          aarch64) arch=aarch64; checksum=24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 ;;
+          *) exit 1 ;;
+        esac
+        target="bun-linux-$arch"
+        cd "$RUNNER_TEMP"
+        curl --fail --silent --show-error --location --retry 3 \
+          "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/$target.zip" -o bun.zip
+        echo "$checksum  bun.zip" | sha256sum --check
+        unzip -q bun.zip
+        test "$("$PWD/$target/bun" --version)" = 1.5.0
+        echo "$PWD/$target" >> "$GITHUB_PATH"
+    - shell: bash
+      run: bun install --frozen-lockfile --ignore-scripts

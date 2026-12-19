@@ -27,7 +27,7 @@ The host was an Apple M1 Max with ten CPU cores and 64 GiB of RAM. Docker Deskto
 
 Before each trial, we restored the same 500 synthetic Patients and 10,000 Observations, cleared the isolated Redis instance, and started a fresh server. We ran Node first in pairs 1, 3, and 5. Bun ran first in pairs 2 and 4. Only one benchmark server ran at a time.
 
-Sixteen clients used a closed loop. Each client waited for the response before sending another request. The [client](../../bench.mjs) checked the status and content of each response. Each workload had a separate warmup before the measured batch.
+Sixteen clients used a closed loop. Each client waited for the response before sending another request. The [client](https://github.com/yllaw/medbun/blob/819a2d66f1f0e1dc95610f569ad1eb3f6c4ec406/bench.mjs) checked the status and content of each response. Each workload had a separate warmup before the measured batch.
 
 | Workload in execution order | Warmup | Measured | Validation |
 | --- | ---: | ---: | --- |
@@ -55,13 +55,13 @@ The Mac also ran desktop applications, filesystem indexing, and other containers
 
 ## Reproduce the chart
 
-Follow the [build, seed, and measurement steps](../../docs/run.md). Use the same release for the native probes and the benchmark. The [exporter](../../tools/benchmark-data.py) checks the local client samples, resource counters, and exit records. It publishes the numbers needed for summary replay without host identities, container IDs, or response bodies.
+Follow the [build, seed, and measurement steps](../../docs/run.md). Use the same release for the native probes and the benchmark. The [exporter](../../tools/benchmark-data.ts) checks the local client samples, resource counters, and exit records. It publishes the numbers needed for summary replay without host identities, container IDs, or response bodies.
 
 From the repository root, verify the published counters and graphics without Docker.
 
 ```sh
-python3 tools/benchmark-data.py --check benchmarks/2026-12-18/paired
-python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
+bun tools/benchmark-data.ts --check benchmarks/2026-12-18/paired
+bun tools/benchmark-charts.ts --check benchmarks/2026-12-18/paired
 ```
 
 The [October experiment](../2026-10-28/REPORT.md) used Medplum 5.2.9 and a different build. Keep the two comparisons separate.

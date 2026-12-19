@@ -9,7 +9,7 @@ The local Linux ARM64 comparison used [Medplum 5.3.1](https://github.com/medplum
 | Check | Result |
 | --- | --- |
 | Startup | Both servers migrated an empty database and reported healthy PostgreSQL and Redis connections. Bun also restarted with the upstream `env` configuration argument. Both images passed native bcrypt hashing and verification. |
-| Application behavior | Both passed all nine [smoke checks](../smoke.mjs) on the same restored fixture. The checks cover OAuth, denial of anonymous access, invalid FHIR, ordered search, transaction persistence and rollback, local Bot execution, queued subscription delivery, and project isolation. |
+| Application behavior | Both passed all nine [smoke checks](../smoke.ts) on the same restored fixture. The checks cover OAuth, denial of anonymous access, invalid FHIR, ordered search, transaction persistence and rollback, local Bot execution, queued subscription delivery, and project isolation. |
 | Runtime rollback | After Bun stopped, the same-release official Node image read the same 23 Observation IDs for a test Patient, including three new writes, and executed the stored Bot. Both processes exited with status zero. The test kept the database and local binary directory in place. |
 | Automatic tracing | Both runtimes propagated the supplied W3C trace context through a named FHIR HTTP route, Express middleware, a PostgreSQL query and Redis operations. Both exported 22 spans for the search probe. |
 | Export controls | Both images exported the manual canary and its HTTP child span. Both servers exported data points for HTTP request duration, FHIR reads and searches, and Bot execution time. |
@@ -38,13 +38,13 @@ See the [per-minute results and resource samples](../benchmarks/2026-12-18/quali
 
 ### Traces and metrics
 
-The initial Bun build exported HTTP, PostgreSQL and Redis spans but lost Express spans and route names. Bun's ESM import skipped the CommonJS instrumentation hook. When either upstream OTLP endpoint is configured, a [Bun preload](../preload.cjs) now loads Express through that hook after Medplum initializes its SDK. The [trace check](../verify_telemetry.py) requires one `GET /fhir/R4/{*splat}` span under the caller, connected middleware and database spans, and unique span IDs. A pool connection alone cannot satisfy the SQL check.
+The initial Bun build exported HTTP, PostgreSQL and Redis spans but lost Express spans and route names. Bun's ESM import skipped the CommonJS instrumentation hook. When either upstream OTLP endpoint is configured, a [Bun preload](../preload.ts) now loads Express through that hook after Medplum initializes its SDK. The [trace check](../verify_telemetry.ts) requires one `GET /fhir/R4/{*splat}` span under the caller, connected middleware and database spans, and unique span IDs. A pool connection alone cannot satisfy the SQL check.
 
-The first short trials ended before the SDK's 60-second metric export. The [local collector](../otel-collector.mjs) now counts decoded metric data points. The manual trace canary disables the unused log and metric exporters to prevent unrelated retries. In staging, set `OTLP_TRACE_ENDPOINT` and `OTLP_METRICS_ENDPOINT` to your collector's HTTP endpoints and verify the signals you use. Check outbound calls and background work separately.
+The first short trials ended before the SDK's 60-second metric export. The [local collector](../otel-collector.ts) now counts decoded metric data points. The manual trace canary disables the unused log and metric exporters to prevent unrelated retries. In staging, set `OTLP_TRACE_ENDPOINT` and `OTLP_METRICS_ENDPOINT` to your collector's HTTP endpoints and verify the signals you use. Check outbound calls and background work separately.
 
 The [ten-minute runs](https://github.com/yllaw/medbun/tree/fc06a03218f067bd6a4bbca394754b95564cf1ac) produced the same set of span names. Only Node exported `http.client.request.duration`, `v8js.gc.duration` and `v8js.resource.active` in those runs.
 
-A separate loopback test showed that named `node:http` imports on Bun still used the original function after the SDK instrumented the module. The preload now calls `syncBuiltinESMExports()`. On retest, `http.get` propagated a child span and exported client duration on both runtimes. The [canary](../otel-canary.mjs) checks the header at the receiver and verifies both spans. Native `fetch` sent no trace header on either runtime in the loopback test. Check real integrations directly and review dashboards that depend on V8-specific signals.
+A separate loopback test showed that named `node:http` imports on Bun still used the original function after the SDK instrumented the module. The preload now calls `syncBuiltinESMExports()`. On retest, `http.get` propagated a child span and exported client duration on both runtimes. The [canary](../otel-canary.ts) checks the header at the receiver and verifies both spans. Native `fetch` sent no trace header on either runtime in the loopback test. Check real integrations directly and review dashboards that depend on V8-specific signals.
 
 ### Synthetic fixture and PostgreSQL
 
@@ -62,11 +62,13 @@ The 175 transactions created 525 Observations. During a separate restart test, D
 
 ## What the image contains
 
-The [Dockerfile](../Dockerfile) downloads a checksum-pinned release archive. It compiles the same two TypeScript entry points as [Medplum's build](https://github.com/medplum/medplum/blob/87a80a0c8fdbbb35d6d8c080f522f382e610203a/packages/server/build.mjs) and leaves package imports external. Bun produces JavaScript for its own runtime. The image uses neither native ahead-of-time compilation nor a standalone executable.
+The [Dockerfile](../Dockerfile) downloads a checksum-pinned release archive. It compiles the same two TypeScript entry points as [Medplum's build](https://github.com/medplum/medplum/blob/87a80a0c8fdbbb35d6d8c080f522f382e610203a/packages/server/build.mjs) and leaves package imports external. Bun 1.5.0 bundles the upstream server and compiles the bundle to machine code with [experimental AOT](https://bun.com/docs/compiler/aot). The architecture-specific program shares the pinned Bun runtime. External packages and Bot code still load at runtime.
 
-The final stage inherits the matching official server image, including production dependencies, compiled workspace libraries, assets, and Node. Bun runs as PID 1 under UID 1000. The server loads the upstream telemetry initializer with Bun's `--preload`. The Node comparison runs the original Medplum image with its own instrumentation loader. Using `--entrypoint node` on Medbun would still use Bun's compiled files.
+The final stage copies the matching Medplum filesystem without the Node executable or the old server bundle. Bun runs as PID 1 under UID 1000. The compiled entry point preloads the upstream telemetry initializer, then the Express and HTTP hooks before importing the server. Bun requires `--compile-inspector` to accept these preload arguments. The entry point does not start an inspector.
 
-## Try the image in staging
+The official Node image remains the independent baseline for the compatibility tests, benchmark, and rollback. The earlier measurements above used the pre-AOT image. Validate the AOT release with your own workload before deployment.
+
+## Run Medplum on Bun
 
 Follow the [migration and rollback guide](migration.md) to switch an existing Medplum server to Bun on the same release. It includes a [Compose override](../examples/compose.medbun.yaml), storage checks, runtime verification, and steps to restore the exact Node image.
 
@@ -85,10 +87,10 @@ The repository's [Compose file](../compose.yaml) starts only test dependencies. 
 
 ## Maintenance boundary
 
-Medbun follows stable tagged server releases. It downloads upstream source at build time and keeps no editable application fork. A tag without a corresponding published server image cannot advance the pins. The [release tool](../release.py) leaves the previous pins in place if it cannot resolve the release. Review the upstream changes and the [compatibility results](run.md) before promotion. If upstream changes its build or entry points, update the packaging and repeat qualification.
+Medbun follows stable tagged server releases. It downloads upstream source at build time and keeps no editable application fork. A tag without a corresponding published server image cannot advance the pins. The [release tool](../release.ts) leaves the previous pins in place if it cannot resolve the release. Review the upstream changes and the [compatibility results](run.md) before promotion. If upstream changes its build or entry points, update the packaging and repeat qualification.
 
 The [release workflow](../.github/workflows/release.yml) checks published stable Medplum releases from 5.3.1 onward each hour. It selects the newest missing version first and catches up one per run. To target one version, run Release on `main` with a version such as `5.3.1`. A failed build or test leaves that version eligible for another run. The resolved Dockerfile travels with the run as the `pins` artifact. The checked-in Dockerfile stays at the reviewed baseline.
 
-Use the combined `ghcr.io/yllaw/medbun:<Medplum version>-bun<Bun version>` tag. The `-amd64` and `-arm64` tags are inputs to the combined image. Record its index digest from the run summary and pin it as `ghcr.io/yllaw/medbun@sha256:…` for repeatable deployments. Run your own staging checks before switching live traffic.
+Use the combined `ghcr.io/yllaw/medbun:<Medplum version>-bun<Bun version>-aot` tag for AOT releases. The `-amd64` and `-arm64` tags are inputs to the combined image. Record its index digest from the run summary and pin it as `ghcr.io/yllaw/medbun@sha256:…` for repeatable deployments. Run your own staging checks before switching live traffic.
 
 Once Medplum ships a supported Bun server, compare that image against the same checks and retire this packaging layer.

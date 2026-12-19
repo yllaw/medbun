@@ -29,9 +29,9 @@ The [benchmark workflow](https://github.com/yllaw/medbun/blob/8aa1421893054023e4
 ghcr.io/yllaw/medbun@sha256:c78c4be0719fe8ce7f1da1f1634e3f91ca0724aeb167fec3d139353fd396256a
 ```
 
-Each VM ran the [client](../../bench.mjs), one server at a time, PostgreSQL 16 and Redis 7 on an isolated Docker network. Each server had 0.5 CPU and 2 GiB with telemetry disabled. The client had one CPU, PostgreSQL two and Redis half a CPU. This setup measures the local application stack. It excludes internet latency, TLS termination, external storage and managed database connections.
+Each VM ran the [client](https://github.com/yllaw/medbun/blob/819a2d66f1f0e1dc95610f569ad1eb3f6c4ec406/bench.mjs), one server at a time, PostgreSQL 16 and Redis 7 on an isolated Docker network. Each server had 0.5 CPU and 2 GiB with telemetry disabled. The client had one CPU, PostgreSQL two and Redis half a CPU. This setup measures the local application stack. It excludes internet latency, TLS termination, external storage and managed database connections.
 
-The [experiment](../../experiment.py) restored a snapshot of 500 synthetic Patients and 10,000 Observations, cleared Redis and started a fresh server for each trial. Node.js ran first in pairs 1, 3 and 5. Bun ran first in pairs 2 and 4. Sixteen concurrent clients each waited for a response before starting another request.
+The [experiment](https://github.com/yllaw/medbun/blob/819a2d66f1f0e1dc95610f569ad1eb3f6c4ec406/experiment.py) restored a snapshot of 500 synthetic Patients and 10,000 Observations, cleared Redis and started a fresh server for each trial. Node.js ran first in pairs 1, 3 and 5. Bun ran first in pairs 2 and 4. Sixteen concurrent clients each waited for a response before starting another request.
 
 | Workload in order | Warmup per trial | Timed per trial | Response check |
 | --- | ---: | ---: | --- |
@@ -57,8 +57,8 @@ Follow the [cloud run instructions](../../docs/run.md#review-a-release-benchmark
 
 ```sh
 for host in benchmarks/2026-12-19/amd64 benchmarks/2026-12-19/arm64; do
-  python3 tools/benchmark-data.py --check "$host"
-  python3 tools/benchmark-charts.py --check "$host"
+  bun tools/benchmark-data.ts --check "$host"
+  bun tools/benchmark-charts.ts --check "$host"
 done
 ```
 

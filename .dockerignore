@@ -1,6 +1,6 @@
 *
 !Dockerfile
-!preload.cjs
+!preload.ts
 !LICENSE
 !NOTICE
 !third-party/medplum-NOTICE.txt

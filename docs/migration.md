@@ -37,7 +37,7 @@ In your staging file, pin the server's `image:` to the printed `medplum/medplum-
 
 ## 2. Match the Medplum release
 
-Install Git, Python 3.10 or later, and Docker with BuildKit and Compose v2 or later. Clone Medbun beside your staging stack, or set `MEDBUN_DIR` to an existing checkout.
+Install Git, Bun 1.5.0, and Docker with BuildKit and Compose v2 or later. Clone Medbun beside your staging stack, or set `MEDBUN_DIR` to an existing checkout.
 
 ```sh
 git clone https://github.com/yllaw/medbun.git ../medbun
@@ -46,7 +46,7 @@ OVERRIDE="$MEDBUN_DIR/examples/compose.medbun.yaml"
 head -n 3 "$MEDBUN_DIR/Dockerfile"
 ```
 
-Compare `MEDPLUM_IMAGE` and `MEDPLUM_COMMIT` with the official image digest and the health check revision. **Keep the Medplum release and revision identical.** If your deployment uses another stable release, run `python3 "$MEDBUN_DIR/release.py" sync --version X.Y.Z` with that version. Review the new pins and [test that release separately](run.md). Stop if the pins still differ. Schedule any Medplum upgrade separately.
+Compare `MEDPLUM_IMAGE` and `MEDPLUM_COMMIT` with the official image digest and the health check revision. **Keep the Medplum release and revision identical.** If your deployment uses another stable release, run `bun "$MEDBUN_DIR/release.ts" sync --version X.Y.Z` with that version. Review the new pins and [test that release separately](run.md). Stop if the pins still differ. Schedule any Medplum upgrade separately.
 
 For a [published release](https://github.com/yllaw/medbun/pkgs/container/medbun), pull the matching tag on your staging engine. The example uses Medplum 5.3.1. Compare the printed base image and revision with the pins above. Stop if they differ. Record the digest for repeat deployments.
 
@@ -59,8 +59,8 @@ docker image inspect "$MEDBUN_IMAGE" --format '{{index .Config.Labels "org.openc
 You can also build from the verified pins on the staging engine.
 
 ```sh
-python3 "$MEDBUN_DIR/release.py" build
-MEDBUN_IMAGE=$(python3 "$MEDBUN_DIR/release.py" image)
+bun "$MEDBUN_DIR/release.ts" build
+MEDBUN_IMAGE=$(bun "$MEDBUN_DIR/release.ts" image)
 export MEDBUN_IMAGE
 ```
 
@@ -123,4 +123,4 @@ Expect `node` and the original `IMAGE_ID`. After startup, repeat the health and 
 
 Push the built image to your own registry. Pin its digest in your staging deployment and let the image supply its entry point. Keep the existing configuration arguments, storage mounts, service discovery, secrets, and health probes. Save the original deployment revision for rollback. Use your orchestrator's rollout and rollback controls, then perform the checks above.
 
-Review the [production criteria](self-hosting.md#production-criteria) before any live rollout. Medbun's own `compose.yaml`, `prototype.py`, and benchmark scripts are for disposable fixtures. They can replace a test database and clear Redis. Keep them away from your deployment.
+Review the [production criteria](self-hosting.md#production-criteria) before any live rollout. Medbun's own `compose.yaml`, `prototype.ts`, and benchmark scripts are for disposable fixtures. They can replace a test database and clear Redis. Keep them away from your deployment.

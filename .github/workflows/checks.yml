@@ -1,44 +1,47 @@
 name: Checks
 on:
-  push:
   pull_request:
+    paths: &runtime
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - 'examples/**'
+      - 'server-config.json'
+      - 'runtime/**'
+      - 'package.json'
+      - 'bun.lock'
+      - 'tsconfig.json'
+      - '*.ts'
+      - '!build_site*.ts'
+      - '!benchmark_data.test.ts'
+      - '!summarize.ts'
+      - 'LICENSE'
+      - 'NOTICE'
+      - 'third-party/**'
+      - '.github/actions/bun/**'
+      - '.github/workflows/checks.yml'
+      - '.github/workflows/compatibility.yml'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/benchmarks.yml'
+  push:
+    branches: [main]
+    paths: *runtime
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Test response validation and sustained traffic
-        run: node --test metrics.test.mjs soak.test.mjs
-      - name: Test upstream release selection and telemetry validation
-        run: python3 -m unittest -v test_release test_upstream test_telemetry
-      - name: Verify the migration override
-        run: python3 -m unittest -v test_migration
-      - name: Verify published measurements
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bun
+      - name: Check TypeScript and run runtime tests with Bun AOT
         run: |
-          python3 -m unittest -v test_benchmark_data
-          python3 tools/verify-results.py
-          for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/{amd64,arm64}; do
-            python3 tools/benchmark-data.py --check "$host"
-            python3 tools/benchmark-charts.py --check "$host"
-          done
-      - name: Check source syntax
-        run: |
-          for file in *.mjs *.cjs; do node --check "$file"; done
-          python3 -m py_compile *.py tools/*.py
-      - name: Keep the PostgreSQL health check independent of snapshot locks
-        run: |
-          python3 - <<'PY'
-          import json, subprocess
-          config = json.loads(subprocess.check_output(['docker', 'compose', 'config', '--format', 'json']))
-          pg = config['services']['postgres']
-          probe = pg['healthcheck']['test']
-          assert pg['init'] and probe[:2] == ['CMD', 'pg_isready']
-          assert probe[probe.index('-d') + 1] == 'postgres'
-          assert int(pg['healthcheck']['timeout'].removesuffix('s')) > int(probe[probe.index('-t') + 1])
-          PY
+          bun check
+          bun lint
+          bun test --aot metrics.test.ts soak.test.ts release.test.ts upstream.test.ts telemetry.test.ts migration.test.ts
   compatibility:
     uses: ./.github/workflows/compatibility.yml
     with:
