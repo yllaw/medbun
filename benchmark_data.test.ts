@@ -103,5 +103,5 @@ test('callouts compare unrounded medians and flag overlapping ranges', async () 
   const svg = await Bun.file(`${output}/comparison.svg`).text();
   const text = labels(Bun.XML.parse(svg, { compact: false }));
   expect(text.flatMap((label, index) => label === 'Patient read' ? [text[index + 1]] : []))
-    .toEqual(['1.49× Node', '20% higher', '20% lower', 'Too close']);
+    .toEqual(['1.49× Node', '20% higher', '1.3× less', 'Too close']);
 });
