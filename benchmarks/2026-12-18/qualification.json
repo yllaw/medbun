@@ -551,5 +551,40 @@
       "exitCode": 0,
       "oomKilled": false
     }
+  },
+  "followUp": {
+    "runtime": "bun",
+    "change": "Synchronize instrumented built-in exports after SDK initialization",
+    "seconds": 180,
+    "validated": 3490,
+    "failed": 0,
+    "operations": {
+      "patient": 2093,
+      "search": 873,
+      "bot": 349,
+      "transaction": 175
+    },
+    "newObservations": 525,
+    "metricExports": 3,
+    "metricNames": 66,
+    "httpClientDurationPoints": 3,
+    "probeSpans": 22,
+    "decodeErrors": 0,
+    "exitCode": 0,
+    "oomKilled": false,
+    "nodeReadbacksAfterPostgresRestart": [
+      {
+        "stopTimeoutSeconds": 1,
+        "postgresRecoveredAfterForcedStop": true,
+        "verifiedObservations": 525,
+        "botPassed": true
+      },
+      {
+        "stopTimeoutSeconds": 60,
+        "postgresRecoveredAfterForcedStop": false,
+        "verifiedObservations": 525,
+        "botPassed": true
+      }
+    ]
   }
 }

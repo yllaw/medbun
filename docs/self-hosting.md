@@ -54,6 +54,12 @@ PostgreSQL restarted twice during large fixture copies. We reproduced the same f
 
 The [test Compose file](../compose.yaml) now runs a [container init process](https://docs.docker.com/reference/compose-file/services/#init), invokes `pg_isready` directly over TCP against the separate `postgres` database and gives Docker six seconds for a three-second probe. All six repeat copies of the same 794 MB template passed, three each with [`WAL_LOG` and `FILE_COPY`](https://www.postgresql.org/docs/16/sql-createdatabase.html). Each retained 10,000 Observations and none triggered recovery. The controller uses `FILE_COPY` for local snapshots. Production backup and restore require separate testing.
 
+### Restart and rollback after the tracing fix
+
+A further three-minute run with the updated preload completed 3,490 requests with zero failures. Bun exported 66 metric names, including HTTP client duration in all three batches. Only the two V8 metrics remained absent compared with the Node run.
+
+The 175 transactions created 525 Observations. During a separate restart test, Docker sent PostgreSQL a kill signal one second into a shutdown checkpoint. PostgreSQL recovered and the official Node server read all 525 records and ran the stored Bot. The Compose file now sets a 60-second shutdown grace period. On repeat, PostgreSQL finished its checkpoint and restarted cleanly. Node again verified all 525 IDs, Patient references and values and executed the Bot. CI checks the stop timeout and exit status before reopening the seeded volume.
+
 ## What the image contains
 
 The [Dockerfile](../Dockerfile) downloads a checksum-pinned release archive. It compiles the same two TypeScript entry points as [Medplum's build](https://github.com/medplum/medplum/blob/87a80a0c8fdbbb35d6d8c080f522f382e610203a/packages/server/build.mjs) and leaves package imports external. Bun produces JavaScript for its own runtime. The image uses neither native ahead-of-time compilation nor a standalone executable.

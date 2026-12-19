@@ -59,6 +59,12 @@ jobs:
           docker compose up -d --wait postgres redis
           python3 prototype.py start bun 2
           python3 prototype.py seed
+      - name: Check PostgreSQL shutdown and reopen the seeded volume
+        run: |
+          test "$(docker inspect --format '{{.Config.StopTimeout}}' medbun-postgres-1)" -ge 60
+          docker compose stop postgres
+          test "$(docker inspect --format '{{.State.ExitCode}}' medbun-postgres-1)" = 0
+          docker compose up -d --wait postgres
       - name: Compare both entrypoints on the same snapshot
         run: |
           python3 prototype.py start bun 2
