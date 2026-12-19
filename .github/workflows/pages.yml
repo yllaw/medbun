@@ -1,0 +1,52 @@
+name: Website
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'benchmarks/**'
+      - 'tools/benchmark-*.py'
+      - 'summarize.py'
+      - 'build_site.py'
+      - 'test_build_site.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the reviewed measurements and build the public files
+        run: |
+          python3 tools/benchmark-data.py --check benchmarks/2026-12-18/paired
+          python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
+          python3 -m unittest -v test_build_site
+          node --check site/copy.js
+          python3 build_site.py public
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: public
+  deploy:
+    needs: build
+    if: github.repository == 'yllaw/medbun' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
