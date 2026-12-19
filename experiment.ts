@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { loadavg } from 'node:os';
 import { run } from './release.ts';
 import { ARTIFACTS, SERVER, PG, REDIS, prepare, sql, start, stop, restore, client, RUNTIMES, type Runtime } from './prototype.ts';
@@ -42,23 +43,37 @@ const workloads = [
   {kind: 'bot', warm: 200, measure: 500, pilot: 100, profile: 0},
 ] as const;
 
-async function trial(engine: Runtime, label: string, mode: 'measure' | 'pilot' | 'profile') {
+function observations() {
+  return Number(sql('SELECT count(*) FROM "Observation"', 'medplum'));
+}
+
+export async function trial(engine: Runtime, label: string, mode: 'measure' | 'pilot' | 'profile' | 'writes') {
   restore();
   try {
-    const readiness = await start(engine, '0.5', {profile: mode === 'profile'});
+    const readiness = await start(engine, '0.5', {profile: mode === 'profile' || mode === 'writes'});
     const results = [];
     for (const workload of workloads) {
-      if (!workload[mode]) continue;
+      const count = mode === 'writes' ? (workload.kind === 'transaction' ? 1000 : 0) : workload[mode];
+      if (!count) continue;
       const kind = workload.kind;
       await client('bench.ts', kind, String(workload.warm), '16', label + '-warm');
+      const initial = kind === 'transaction' ? observations() : 0;
       sql('SELECT pg_stat_statements_reset()', 'medplum');
       const before = await snapshots();
       const hostLoadBefore = loadavg();
-      const output = await client('bench.ts', kind, String(workload[mode]), '16', label);
+      const windowStart = Date.now();
+      const output = await client('bench.ts', kind, String(count), '16', label);
+      const windowEnd = Date.now();
       const after = await snapshots();
       const database = databaseStats();
       const result = JSON.parse(output);
-      result.resources = {before, after, database, hostLoadBefore, hostLoadAfter: loadavg()};
+      assert.equal(result.successes, count);
+      assert.equal(result.failures, 0);
+      if (kind === 'transaction') {
+        result.persisted = observations() - initial;
+        assert.equal(result.persisted, 3 * count);
+      }
+      result.resources = {before, after, database, windowStart, windowEnd, hostLoadBefore, hostLoadAfter: loadavg()};
       results.push(result);
       const {successRps, p50Ms, p95Ms, failures} = result;
       console.log(JSON.stringify({label, kind, successRps, p50Ms, p95Ms, failures}));
