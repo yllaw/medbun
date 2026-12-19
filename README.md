@@ -1,7 +1,7 @@
 # ![Medbun, the Medplum FHIR server on Bun](docs/assets/medbun.svg)
 
 <p align="center">
-  <a href="https://yllaw.github.io/medbun/">Website</a> ·
+  <a href="https://medbun.org/">medbun.org</a> ·
   <a href="docs/migration.md"><strong>Switch from Medplum</strong></a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="docs/run.md">Run the tests</a> ·
@@ -12,17 +12,42 @@ Medbun builds and runs the [Medplum](https://github.com/medplum/medplum) FHIR se
 
 **Start in staging.** The [migration guide](docs/migration.md) walks through matching your release, protecting uploaded files, switching with Docker Compose, and rolling back to the official Node.js image.
 
+**Using a coding agent?** [Copy the migration prompt](https://medbun.org/#agent) or open [llm.txt](https://medbun.org/llm.txt). It asks your agent to check the deployment, prepare a reversible change and rehearse rollback in staging.
+
 ## Benchmarks
 
-On half a CPU, Medbun served **437 Patient reads per second** against **290** for the official Node.js image. That's **1.51× the throughput** for reads, **1.48×** for Observation searches, and **1.47×** for three-write transactions. VM Bot throughput was too close to call.
+On half a CPU, Medbun served **1.58× as many Patient reads per second on AMD64** and **1.52× on ARM64** as the official Node.js image. It used 37% less CPU time per read on AMD64 and 34% less on ARM64. The sampled working set after reads was 45% smaller on AMD64 and 41% smaller on ARM64.
 
-[![Throughput, CPU time, sampled memory, and p95 latency for four workloads. Open the results table for exact values.](benchmarks/2026-12-18/paired/comparison.svg)](benchmarks/2026-12-18/paired/results.md)
+**Explore the interactive charts** · [AMD64](https://medbun.org/?arch=amd64#benchmarks) · [ARM64](https://medbun.org/?arch=arm64#benchmarks)
 
-After Patient reads, the median server working set was **349 MiB on Bun and 614 MiB on Node.js**. This measures memory after each batch and can miss peaks.
+| Medbun throughput vs Node.js | AMD64 | ARM64 |
+| --- | ---: | ---: |
+| Patient read | 1.58× | 1.52× |
+| Observation search | 1.58× | 1.58× |
+| Three-write transaction | 1.22× | 1.26× |
+| VM Bot | 1.26× | 1.27× |
 
-All **75,000 synthetic requests** passed validation. Each server had 0.5 CPU and 2 GiB on a shared ARM64 host. Sixteen clients ran five pairs of warm trials with telemetry disabled. Both servers hit the CPU limit. Test your own workload before sizing a deployment.
+<details open>
+<summary><strong>AMD64</strong> · Intel Xeon 6975P-C · Linux</summary>
 
-[All medians and ranges](benchmarks/2026-12-18/paired/results.md) · [Setup and limitations](benchmarks/2026-12-18/REPORT.md) · [Reproduce the charts](docs/run.md#measure)
+[![AMD64 throughput, server CPU time, sampled memory and p95 latency](benchmarks/2026-12-19/amd64/comparison.svg)](benchmarks/2026-12-19/amd64/results.md)
+
+[AMD64 medians and ranges](benchmarks/2026-12-19/amd64/results.md)
+
+</details>
+
+<details>
+<summary><strong>ARM64</strong> · Neoverse-N2 · Linux</summary>
+
+[![ARM64 throughput, server CPU time, sampled memory and p95 latency](benchmarks/2026-12-19/arm64/comparison.svg)](benchmarks/2026-12-19/arm64/results.md)
+
+[ARM64 medians and ranges](benchmarks/2026-12-19/arm64/results.md)
+
+</details>
+
+All **150,000 synthetic requests** passed validation. Each GitHub-hosted VM ran both servers in five alternating pairs with 16 clients, 0.5 CPU and 2 GiB per server, and telemetry off. Compare runtimes within each column. Hardware and host load varied. “Too close” marks overlapping ranges. Memory samples can miss peaks.
+
+[Setup and limitations](benchmarks/2026-12-19/REPORT.md) · [Reproduce the charts](docs/run.md#measure) · [Workflow run](https://github.com/yllaw/medbun/actions/runs/50438442659)
 
 ## Try Medbun
 

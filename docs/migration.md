@@ -4,6 +4,8 @@ Use this guide to try Bun on a **staging copy** of an existing Medplum deploymen
 
 These steps assume Docker Compose, a single `medplum-server` service, and a short maintenance window. Use synthetic records. If you use another orchestrator, follow the [image requirements](#other-deployment-tools) and the same verification steps.
 
+To work with a coding agent, [preview and copy the migration prompt](https://medbun.org/#agent) or open [llm.txt](https://medbun.org/llm.txt). Keep secrets and patient data out of the conversation. Review the proposed service change and rollback commands before allowing the agent to act.
+
 ## 1. Protect your data and rollback image
 
 **Stop if binary files live only in the server container.** The [upstream full-stack example](https://github.com/medplum/medplum/blob/87a80a0c8fdbbb35d6d8c080f522f382e610203a/docker-compose.full-stack.yml) sets `MEDPLUM_BINARY_STORAGE=file:./binary/` without mounting that directory. Replacing the container can delete uploaded files and Bot code.

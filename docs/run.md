@@ -60,11 +60,13 @@ python3 tools/benchmark-charts.py artifacts/comparison
 
 Open `artifacts/comparison/comparison.svg` and `artifacts/comparison/results.md`. The exporter checks every measured response, timing summary, health result, and server exit. It keeps the per-run counters needed to reproduce the chart. Review the [contribution guidelines](../CONTRIBUTING.md) before sharing a run.
 
-Verify the [December comparison](../benchmarks/2026-12-18/REPORT.md) and [October experiment](../benchmarks/2026-10-28/REPORT.md) without Docker or changes to the published files.
+Verify both [cloud comparisons](../benchmarks/2026-12-19/REPORT.md), the [local ARM64 comparison](../benchmarks/2026-12-18/REPORT.md) and the [October experiment](../benchmarks/2026-10-28/REPORT.md) without Docker or changes to the published files.
 
 ```sh
-python3 tools/benchmark-data.py --check benchmarks/2026-12-18/paired
-python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
+for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/amd64 benchmarks/2026-12-19/arm64; do
+  python3 tools/benchmark-data.py --check "$host"
+  python3 tools/benchmark-charts.py --check "$host"
+done
 python3 tools/verify-results.py
 ```
 

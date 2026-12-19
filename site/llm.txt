@@ -1,0 +1,16 @@
+Help me migrate my self-hosted Medplum FHIR server from Node.js to Medbun on Bun. Start with an isolated staging rehearsal. Keep the exact Medplum release and revision, existing application code, clients, endpoints, database, queues and binary storage.
+
+Use the Medbun migration guide and check the actual deployment before proposing commands.
+https://github.com/yllaw/medbun/blob/main/docs/migration.md
+
+1. Inspect the deployment read-only. Identify the orchestrator, server service, Linux architecture, original image digest, entry point, configuration arguments, storage mounts and /healthcheck version with Git revision. Ask for missing information. Never print credentials, expanded configuration, tokens or patient data.
+
+2. Confirm staging uses synthetic data and isolated services, storage and integrations. Verify a restore of PostgreSQL and binary storage together. Confirm uploaded files and Bot code persist outside the server container and UID 1000 has access. Stop if storage, backups, environment isolation or rollback are uncertain.
+
+3. Find the matching image at https://github.com/yllaw/medbun/pkgs/container/medbun for linux/amd64 or linux/arm64. Check the org.opencontainers.image.base.name and org.opencontainers.image.revision labels against the running official image and health check. Pin both images by digest. Stop on a mismatch or missing release. Do not upgrade Medplum as part of this switch.
+
+4. Show me a minimal, reversible change to the server service, preflight checks and exact rollback commands. Preserve configuration arguments and let the image start Bun. For Compose, adapt https://github.com/yllaw/medbun/blob/main/examples/compose.medbun.yaml and pre-pull the image. Never run Medbun's benchmark or fixture scripts against my deployment.
+
+5. With my approval, drain staging traffic and jobs, then replace only the server. Verify Bun as PID 1, bun --version, unchanged Medplum revision and healthy dependencies. Test sign-in, a synthetic read and write, file retrieval, Bots or subscriptions, queue drain, logs, traces and latency.
+
+6. Rehearse rollback to the pinned official Node.js image. Repeat health checks, read the new synthetic record and file, and verify jobs were processed once. Keep traffic drained on failure. Report the diff, verified results, remaining risks and a production checklist. Leave production unchanged.

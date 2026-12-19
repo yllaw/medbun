@@ -11,8 +11,10 @@ Run the local checks before submitting a pull request.
 ```sh
 node --test metrics.test.mjs soak.test.mjs
 python3 -m unittest -v test_release test_upstream test_telemetry test_benchmark_data test_build_site
-python3 tools/benchmark-data.py --check benchmarks/2026-12-18/paired
-python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
+for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/amd64 benchmarks/2026-12-19/arm64; do
+  python3 tools/benchmark-data.py --check "$host"
+  python3 tools/benchmark-charts.py --check "$host"
+done
 python3 tools/verify-results.py
 ```
 
@@ -24,7 +26,7 @@ Do not overwrite the initial experiment with a new run. The historical data must
 
 ## Preview the website
 
-Build the [GitHub Pages site](https://yllaw.github.io/medbun/) into an empty directory. Serve only the generated files.
+Build the [GitHub Pages site](https://medbun.org/) into an empty directory. Serve only the generated files.
 
 ```sh
 output=$(mktemp -d)
@@ -32,4 +34,6 @@ python3 build_site.py "$output"
 python3 -m http.server 8000 --bind 127.0.0.1 --directory "$output"
 ```
 
-Open [the local preview](http://127.0.0.1:8000/). When promoting a [reviewed benchmark](docs/run.md#review-a-release-benchmark), update the dataset in `build_site.py`, the chart checks in both workflows, the website copy, tests and README together. GitHub Pages deploys the generated site after the change lands on `main`.
+Open [the local preview](http://127.0.0.1:8000/). Switch between AMD64 and ARM64 with a metric selected and reload the page to check the shared link.
+
+When promoting [reviewed benchmarks](docs/run.md#review-a-release-benchmark), use the two exports from the same cloud run and verify their host labels and image digest. Update the comparison directory in `build_site.py`, the chart checks in both workflows, the website copy, tests and README together. GitHub Pages deploys the generated site after the change lands on `main`.
