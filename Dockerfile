@@ -23,5 +23,6 @@ LABEL org.opencontainers.image.revision=${MEDPLUM_COMMIT}
 WORKDIR /usr/src/medplum
 COPY --from=build /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=build /src/packages/server/dist/ ./packages/server/dist/
+COPY preload.cjs ./medbun-preload.cjs
 USER 1000
-ENTRYPOINT ["bun", "--preload", "./packages/server/dist/otel/instrumentation.js", "packages/server/dist/index.js"]
+ENTRYPOINT ["bun", "--preload", "./packages/server/dist/otel/instrumentation.js", "--preload", "./medbun-preload.cjs", "packages/server/dist/index.js"]

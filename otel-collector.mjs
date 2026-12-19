@@ -1,6 +1,6 @@
 // Tiny local OTLP receiver: records span names/scopes, never forwards anything.
 import { createServer } from 'node:http';
-import { writeFileSync } from 'node:fs';
+import { renameSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 
 function fields(bytes) {
@@ -33,16 +33,23 @@ function fields(bytes) {
   }
   return result;
 }
-const result = { traceRequests: 0, metricRequests: 0, bytes: 0, scopes: {}, spans: {}, decodeErrors: [] };
+function messages(bytes, number) {
+  return fields(bytes).filter(([n]) => n === number).map(([, value]) => value);
+}
+
+const result = { traceRequests: 0, metricRequests: 0, bytes: 0, scopes: {}, spans: {}, metrics: {}, probe: [], decodeErrors: [] };
 const filename = `/artifacts/${process.argv[2]}-telemetry.json`;
-function save() { writeFileSync(filename, JSON.stringify(result, null, 2)); }
+function save() {
+  writeFileSync(filename + '.tmp', JSON.stringify(result, null, 2));
+  renameSync(filename + '.tmp', filename);
+}
 createServer(async (req, res) => {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   let body = Buffer.concat(chunks);
-  if (req.headers['content-encoding'] === 'gzip') body = gunzipSync(body);
-  result.bytes += body.length;
   try {
+    if (req.headers['content-encoding'] === 'gzip') body = gunzipSync(body);
+    result.bytes += body.length;
     if (req.url === '/v1/traces') {
       result.traceRequests++;
       for (const [, resource] of fields(body).filter(([n]) => n === 1)) {
@@ -53,12 +60,28 @@ createServer(async (req, res) => {
           const spans = scopeFields.filter(([n]) => n === 2);
           result.scopes[name ?? '(unnamed)'] = (result.scopes[name ?? '(unnamed)'] ?? 0) + spans.length;
           for (const [, span] of spans) {
-            const spanName = fields(span).find(([n]) => n === 5)?.[1].toString() ?? '(unnamed)';
+            const parts = new Map(fields(span));
+            const spanName = parts.get(5)?.toString() ?? '(unnamed)';
             result.spans[spanName] = (result.spans[spanName] ?? 0) + 1;
+            if (parts.get(1)?.toString('hex') === process.env.PROBE_TRACE_ID && process.env.PROBE_TRACE_ID) {
+              result.probe.push({ scope: name, name: spanName, id: parts.get(2).toString('hex'), parent: parts.get(4)?.toString('hex') });
+            }
           }
         }
       }
-    } else if (req.url === '/v1/metrics') result.metricRequests++;
+    } else if (req.url === '/v1/metrics') {
+      result.metricRequests++;
+      for (const resource of messages(body, 1)) {
+        for (const scope of messages(resource, 2)) {
+          for (const metric of messages(scope, 2)) {
+            const parts = new Map(fields(metric));
+            const name = parts.get(1).toString();
+            const data = [5, 7, 9, 10, 11].find(n => parts.has(n));
+            if (data) result.metrics[name] = (result.metrics[name] ?? 0) + messages(parts.get(data), 1).length;
+          }
+        }
+      }
+    }
   } catch (error) { result.decodeErrors.push(error.message); }
   save();
   res.writeHead(200, { 'content-type': 'application/x-protobuf' });

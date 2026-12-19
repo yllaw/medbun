@@ -32,7 +32,7 @@ python3 prototype.py start node 2
 python3 prototype.py smoke node
 ```
 
-Each smoke run must print nine passing checks. The `2` gives startup and compatibility checks two CPUs. Measured experiments always start the server with the fixed 0.5 CPU limit.
+Each smoke run must print nine passing checks. The `2` gives startup and compatibility checks two CPUs. The paired benchmark uses 0.5 CPU and the instrumented tests use one CPU.
 
 Both images use their default entry points. The controller checks the executable, release, database, and Redis. Bun reports a Node compatibility version in `/healthcheck`. Use the native probe to identify the Bun version.
 
@@ -61,16 +61,32 @@ This command rewrites that directory's `summary.json` from its per-run resource 
 python3 tools/verify-results.py
 ```
 
-## Check telemetry separately
+## Check traces and metrics
 
-The first command restores the synthetic snapshot for each runtime.
+The first command restores the synthetic snapshot for each runtime. The second sends one manual span per runtime to check the exporter independently.
 
 ```sh
 python3 telemetry.py
 python3 telemetry-canary.py
 ```
 
-The receiver stays on the internal Docker network and forwards nothing. The first command checks automatic instrumentation. The second checks a manually created span. Read `artifacts/node-telemetry.json`, `artifacts/bun-telemetry.json` and the two canary files. Successful API requests alone do not establish tracing parity.
+The local receiver stays on the internal network. It forwards nothing. Inspect `artifacts/node-telemetry.json`, `artifacts/bun-telemetry.json` and the two canary files. The test supplies a random W3C trace parent on an authenticated search. It checks the HTTP route, Express middleware and PostgreSQL and Redis child spans in that trace. It allows 75 seconds for the first metrics export and requires data points for HTTP requests, FHIR reads, searches and Bot executions.
+
+## Run sustained traffic
+
+After seeding, run both runtimes in sequence. Allow about 21 minutes.
+
+```sh
+python3 telemetry.py --soak-seconds 600 --clients 4
+```
+
+Add `--runtime bun` or `--runtime node` to run just one. The controller accepts 60 to 3,600 seconds and 1 to 16 clients. Each client waits for the response and starts at most five requests per second. Every 20 operations include 12 Patient reads, five ordered Observation searches, two VM Bot calls and a transaction creating three Observations. Searches use a separate group of Patients from writes.
+
+The run fails on a request or validation error, an empty minute, missing workload coverage, a failed readback of the last transaction, an unexpected change in the Observation count, failed telemetry checks or an unclean server exit. OAuth, the trace probe and the three readbacks run outside the timed mix. The test stops the server after requests finish.
+
+Look in `artifacts/soak-bun.json` and `artifacts/soak-node.json` for per-minute and per-workload results. The matching `-resources.json` files sample container working sets and CPU counters about every 30 seconds. Check `-telemetry.json` for decoded exports and `-exit.json` for shutdown. Later runs replace these files. Keep the raw artifacts local.
+
+CI runs 65 seconds per runtime on pushes, pull requests and the weekly upstream check. A manual workflow run tests the latest stable upstream release for 600 seconds per runtime. These checks exercise reliability at a bounded rate. Use a separate capacity test for deployment sizing.
 
 ## Stop
 

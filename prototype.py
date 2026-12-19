@@ -48,7 +48,7 @@ def start(runtime, cpus='0.5', profile=False, telemetry=False):
     if telemetry:
         args += ['--env', 'OTLP_TRACE_ENDPOINT=http://collector:4318/v1/traces',
                  '--env', 'OTLP_METRICS_ENDPOINT=http://collector:4318/v1/metrics',
-                 '--env', 'OTEL_BSP_SCHEDULE_DELAY=1000', '--env', 'OTEL_METRIC_EXPORT_INTERVAL=1000']
+                 '--env', 'OTEL_BSP_SCHEDULE_DELAY=1000', '--env', 'OTEL_LOGS_EXPORTER=none']
     if profile:
         entrypoint = json.loads(run('docker', 'image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image))
         args += ['--entrypoint', runtime, image, '--cpu-prof', '--cpu-prof-dir=/artifacts', *entrypoint[1:]]

@@ -9,8 +9,8 @@ Useful contributions include quiet Linux benchmark runs, automatic tracing compa
 Run the local checks before submitting a pull request.
 
 ```sh
-node --test metrics.test.mjs
-python3 -m unittest -v test_release
+node --test metrics.test.mjs soak.test.mjs
+python3 -m unittest -v test_release test_telemetry
 python3 tools/verify-results.py
 ```
 

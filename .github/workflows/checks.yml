@@ -12,21 +12,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Test response validation
-        run: node --test metrics.test.mjs
-      - name: Test upstream release selection
-        run: python3 -m unittest -v test_release
+      - name: Test response validation and sustained traffic
+        run: node --test metrics.test.mjs soak.test.mjs
+      - name: Test upstream release selection and telemetry validation
+        run: python3 -m unittest -v test_release test_telemetry
       - name: Verify published measurements
         run: python3 tools/verify-results.py
       - name: Check source syntax
         run: |
-          for file in *.mjs; do node --check "$file"; done
-          python3 -m py_compile prototype.py experiment.py summarize.py telemetry.py telemetry-canary.py tools/verify-results.py
-      - name: Check isolated service configuration
-        run: docker compose config --quiet
+          for file in *.mjs *.cjs; do node --check "$file"; done
+          python3 -m py_compile *.py tools/verify-results.py
+      - name: Keep the PostgreSQL health check independent of snapshot locks
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          config = json.loads(subprocess.check_output(['docker', 'compose', 'config', '--format', 'json']))
+          pg = config['services']['postgres']
+          probe = pg['healthcheck']['test']
+          assert pg['init'] and probe[:2] == ['CMD', 'pg_isready']
+          assert probe[probe.index('-d') + 1] == 'postgres'
+          assert int(pg['healthcheck']['timeout'].removesuffix('s')) > int(probe[probe.index('-t') + 1])
+          PY
   compatibility:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -57,6 +66,10 @@ jobs:
           python3 prototype.py restore
           python3 prototype.py start node 2
           python3 prototype.py smoke node
+      - name: Check trace propagation, metrics and persisted writes on both runtimes
+        run: |
+          python3 telemetry-canary.py
+          python3 telemetry.py --soak-seconds ${{ github.event_name == 'workflow_dispatch' && 600 || 65 }}
       - name: Stop the test containers
         if: always()
         run: python3 prototype.py stop
