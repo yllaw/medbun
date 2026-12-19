@@ -1,6 +1,7 @@
 import hashlib
 import io
 from pathlib import Path
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -47,6 +48,19 @@ class ReleaseTests(unittest.TestCase):
     def test_numeric_latest_stable_and_annotated_tag(self):
         self.assertEqual(release.select_tag(REFS), ('5.10.0', COMMIT))
         self.assertEqual(release.select_tag(REFS, '5.9.8'), ('5.9.8', 'a' * 40))
+
+    def test_transient_tag_lookup_retries_before_selecting_release(self):
+        with patch('release.time.sleep'), patch('release.output', side_effect=[
+            subprocess.TimeoutExpired('git', 45), subprocess.CalledProcessError(128, 'git'), REFS,
+        ]):
+            self.assertEqual(release.select_tag(release.release_refs()), ('5.10.0', COMMIT))
+
+    def test_unreachable_remote_fails_without_changing_pins(self):
+        with patch('release.time.sleep'), patch('release.output', side_effect=subprocess.TimeoutExpired('git', 45)) as git:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                release.sync()
+            self.assertEqual(git.call_count, 3)
+            self.assertEqual(self.path.read_text(), BASE)
 
     def test_server_must_match_release_and_source_commit(self):
         with patch.object(release, 'MEDPLUM_VERSION', '5.10.0'), patch.dict(release.PINNED, MEDPLUM_COMMIT=COMMIT):

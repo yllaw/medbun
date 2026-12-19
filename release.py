@@ -8,6 +8,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import time
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
@@ -41,8 +42,18 @@ BUN_VERSION = PINNED['BUN_IMAGE'].split('@')[0].split(':')[1]
 IMAGE = f'medbun:{MEDPLUM_VERSION}-bun{BUN_VERSION}'
 
 
-def output(*args):
-    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+def output(*args, timeout=None):
+    return subprocess.check_output(args, cwd=ROOT, text=True, timeout=timeout).strip()
+
+
+def release_refs():
+    for attempt in range(3):
+        try:
+            return output('git', 'ls-remote', '--tags', 'https://github.com/medplum/medplum.git', 'v*', timeout=45)
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
 
 
 def select_tag(refs, version=None):
@@ -87,8 +98,7 @@ def source_hash(commit, version):
 def sync(version=None):
     original = DOCKERFILE.read_text()
     current = pins(original)
-    refs = output('git', 'ls-remote', '--tags', 'https://github.com/medplum/medplum.git', 'v*')
-    version, commit = select_tag(refs, version)
+    version, commit = select_tag(release_refs(), version)
     image = f'{SERVER}:{version}'
     manifest = output('docker', 'buildx', 'imagetools', 'inspect', image, '--format', '{{json .Manifest}}')
     digest = json.loads(manifest)['digest']
