@@ -3,8 +3,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: '19 6 * * 1'
 permissions:
   contents: read
 jobs:
@@ -15,7 +13,7 @@ jobs:
       - name: Test response validation and sustained traffic
         run: node --test metrics.test.mjs soak.test.mjs
       - name: Test upstream release selection and telemetry validation
-        run: python3 -m unittest -v test_release test_telemetry
+        run: python3 -m unittest -v test_release test_upstream test_telemetry
       - name: Verify the migration override
         run: python3 -m unittest -v test_migration
       - name: Verify published measurements
@@ -40,51 +38,6 @@ jobs:
           assert int(pg['healthcheck']['timeout'].removesuffix('s')) > int(probe[probe.index('-t') + 1])
           PY
   compatibility:
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Verify the pinned tag, source archive and image
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
-        run: |
-          python3 release.py sync --version "$(python3 -c 'import release; print(release.MEDPLUM_VERSION)')"
-          git diff --exit-code -- Dockerfile
-      - name: Resolve the latest stable Medplum release
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: |
-          python3 release.py sync
-          git diff -- Dockerfile
-      - name: Build the Bun server and verify native dependencies
-        run: |
-          python3 release.py build
-          python3 prototype.py native
-      - name: Migrate and seed an empty database with Bun
-        run: |
-          docker compose up -d --wait postgres redis
-          python3 prototype.py start bun 2
-          python3 prototype.py seed
-      - name: Check PostgreSQL shutdown and reopen the seeded volume
-        run: |
-          test "$(docker inspect --format '{{.Config.StopTimeout}}' medbun-postgres-1)" -ge 60
-          docker compose stop postgres
-          test "$(docker inspect --format '{{.State.ExitCode}}' medbun-postgres-1)" = 0
-          docker compose up -d --wait postgres
-      - name: Compare both entrypoints on the same snapshot
-        run: |
-          python3 prototype.py start bun 2
-          python3 prototype.py smoke bun
-          python3 prototype.py restore
-          python3 prototype.py start node 2
-          python3 prototype.py smoke node
-      - name: Check trace propagation, metrics and persisted writes on both runtimes
-        run: |
-          python3 telemetry-canary.py
-          python3 telemetry.py --soak-seconds ${{ github.event_name == 'workflow_dispatch' && 600 || 65 }}
-      - name: Stop the test containers
-        if: always()
-        run: python3 prototype.py stop
-      - name: Flag upstream changes for review
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: git diff --exit-code -- Dockerfile
+    uses: ./.github/workflows/compatibility.yml
+    with:
+      latest: ${{ github.event_name == 'workflow_dispatch' }}

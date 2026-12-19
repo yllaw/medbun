@@ -13,7 +13,7 @@ Medbun builds and runs the [Medplum](https://github.com/medplum/medplum) FHIR se
 
 ## Benchmarks
 
-On half a CPU, Medbun served **437 Patient reads per second** against **290** for the official Node.js image. Median throughput was 51% higher for reads, 48% higher for Observation searches, and 47% higher for three-write transactions. VM Bot throughput was too close to call.
+On half a CPU, Medbun served **437 Patient reads per second** against **290** for the official Node.js image. That's **1.51× the throughput** for reads, **1.48×** for Observation searches, and **1.47×** for three-write transactions. VM Bot throughput was too close to call.
 
 [![Throughput, CPU time, sampled memory, and p95 latency for four workloads. Open the results table for exact values.](benchmarks/2026-12-18/paired/comparison.svg)](benchmarks/2026-12-18/paired/results.md)
 
@@ -25,7 +25,13 @@ All **75,000 synthetic requests** passed validation. Each server had 0.5 CPU and
 
 ## Try Medbun
 
-Build the image with Docker BuildKit and Python 3.10 or later. Bun and the server dependencies stay inside Docker.
+Pull a [tested Linux image](https://github.com/yllaw/medbun/pkgs/container/medbun) for AMD64 or ARM64. Match the Medplum version you already run.
+
+```sh
+docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0
+```
+
+To build from source, use Docker BuildKit and Python 3.10 or later. Bun and the server dependencies stay inside Docker.
 
 ```sh
 git clone https://github.com/yllaw/medbun.git
@@ -51,7 +57,9 @@ Check [deployment readiness](docs/self-hosting.md) before using live data. The t
 
 ## Follow upstream releases
 
-Medbun tracks stable Medplum releases until Medplum supports Bun directly. [CI](.github/workflows/checks.yml) checks the latest stable release weekly and flags changes for review. It never publishes images or deploys.
+Medbun tracks stable Medplum releases until Medplum supports Bun directly. [GitHub Actions](https://github.com/yllaw/medbun/actions/workflows/release.yml) checks hourly and publishes a versioned image after the [compatibility tests](.github/workflows/compatibility.yml) pass on both architectures. You choose when to deploy. There is no floating `latest` tag.
+
+Each publication starts a [separate benchmark](.github/workflows/benchmarks.yml). We [review the measurements](docs/run.md#review-a-release-benchmark) before updating the chart. To try a newer release from source, resolve the pins locally.
 
 ```sh
 python3 release.py sync

@@ -68,6 +68,19 @@ python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
 python3 tools/verify-results.py
 ```
 
+## Review a release benchmark
+
+After publication, [Benchmarks](https://github.com/yllaw/medbun/actions/workflows/benchmarks.yml) compares the published digest with its exact Node.js base on a shared Linux AMD64 runner. To repeat it, run that workflow on `main` with the Medplum version and the `sha256:…` index digest from the [Release](https://github.com/yllaw/medbun/actions/workflows/release.yml) summary.
+
+Download the comparison artifact within 30 days and extract it into a new directory. Check `host.txt`, the resolved Dockerfile, the run ranges and the workload counts. Replay the sanitized counters and verify the chart with the commands below.
+
+```sh
+python3 tools/benchmark-data.py --check path/to/comparison
+python3 tools/benchmark-charts.py --check path/to/comparison
+```
+
+Shared runners vary. Review all workloads, including regressions and overlapping ranges. Keep each host and version in its own dated comparison. To update the README, submit the results, chart, measurement conditions and updated verification paths in a pull request. A failed benchmark leaves the tested image available.
+
 ## Check traces and metrics
 
 The first command restores the synthetic snapshot for each runtime. The second runs a manual span under the image's preload chain, calls the local receiver using a named `node:http` import and checks the outgoing trace header and both exported spans.
@@ -93,7 +106,7 @@ The run fails on a request or validation error, an empty minute, missing workloa
 
 Look in `artifacts/soak-bun.json` and `artifacts/soak-node.json` for per-minute and per-workload results. The matching `-resources.json` files sample container working sets and CPU counters about every 30 seconds. Check `-telemetry.json` for decoded exports and `-exit.json` for shutdown. Later runs replace these files. Keep the raw artifacts local.
 
-CI runs 65 seconds per runtime on pushes, pull requests and the weekly upstream check. A manual workflow run tests the latest stable upstream release for 600 seconds per runtime. These checks exercise reliability at a bounded rate. Use a separate capacity test for deployment sizing.
+CI runs 65 seconds per runtime on pushes, pull requests and release candidates on both architectures. A manual [Checks](../.github/workflows/checks.yml) run tests the latest stable tag for 600 seconds per runtime. These checks exercise reliability at a bounded rate. Use a separate capacity test for deployment sizing.
 
 ## Stop
 
