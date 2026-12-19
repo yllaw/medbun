@@ -2,7 +2,7 @@
 
 Use Docker with BuildKit, Compose v2 or later, and Python 3.10 or later. The benchmark controller requires a local Unix Docker socket, as provided by Docker Desktop on macOS and a local Linux Docker engine. Windows and remote Docker contexts are not supported by the resource collector.
 
-The recorded comparison used Linux ARM64 containers. Other architectures have not been benchmarked. Allow at least 4 GiB of available Docker memory for this project, plus memory for your other services.
+Use native Linux AMD64 or ARM64 containers. Allow at least 4 GiB of available Docker memory for this project, plus memory for your other services.
 
 ## Build and seed
 
@@ -70,9 +70,9 @@ python3 tools/verify-results.py
 
 ## Review a release benchmark
 
-After publication, [Benchmarks](https://github.com/yllaw/medbun/actions/workflows/benchmarks.yml) compares the published digest with its exact Node.js base on a shared Linux AMD64 runner. To repeat it, run that workflow on `main` with the Medplum version and the `sha256:…` index digest from the [Release](https://github.com/yllaw/medbun/actions/workflows/release.yml) summary.
+After publication, [Benchmarks](https://github.com/yllaw/medbun/actions/workflows/benchmarks.yml) compares the published digest with its exact Node.js base on two GitHub-hosted Linux VMs. AMD64 runs on `ubuntu-24.04` and ARM64 runs on `ubuntu-24.04-arm`. Each VM hosts its own client, server, PostgreSQL and Redis. To repeat both runs, select the workflow on `main` and supply the Medplum version and `sha256:…` index digest from the [Release](https://github.com/yllaw/medbun/actions/workflows/release.yml) summary.
 
-Download the comparison artifact within 30 days and extract it into a new directory. Check `host.txt`, the resolved Dockerfile, the run ranges and the workload counts. Replay the sanitized counters and verify the chart with the commands below.
+Download both architecture artifacts within 30 days and extract each into its own directory. Check `host.txt`, the resolved Dockerfile, the run ranges and the workload counts. Replay the sanitized counters and verify the chart in each directory with the commands below.
 
 ```sh
 python3 tools/benchmark-data.py --check path/to/comparison
