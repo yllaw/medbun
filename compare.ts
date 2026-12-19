@@ -11,19 +11,21 @@ const orders = [
 ] as const;
 
 const phase = Bun.argv[2];
-assert.ok(phase === 'measure' || phase === 'profiles');
+assert.ok(phase === 'measure' || phase === 'profiles' || phase === 'packages');
 prepare();
 mkdirSync(phase, {recursive: true});
-const rounds = phase === 'measure' ? orders : orders.slice(0, 1);
+const variants = ['control', 'core', 'pg', 'medplum', 'router', 'together', 'jit'];
+const packageOrders = variants.map((_, i) => [0, 1, 6, 2, 5, 3, 4].map(n => variants[(n + i) % variants.length]));
+const rounds = phase === 'packages' ? packageOrders : phase === 'measure' ? orders : orders.slice(0, 1);
 for (const [i, order] of rounds.entries()) {
   for (const variant of order) {
-    IMAGES.bun = variant === 'jit' ? 'medbun:matched-jit' : IMAGE;
+    IMAGES.bun = variant === 'jit' ? 'medbun:matched-jit' : phase === 'packages' ? 'medbun:probe-' + variant : IMAGE;
     const engine = variant === 'node' ? 'node' : 'bun';
     const label: string = `${phase}-${i+1}-${variant}`;
     const image = IMAGES[engine];
     const id = run(['docker', 'image', 'inspect', '--format', '{{.Id}}', image]);
     const started = Date.now();
-    await trial(engine, label, phase === 'measure' ? 'measure' : 'writes');
+    await trial(engine, label, phase === 'profiles' ? 'writes' : phase);
     const exit: {ExitCode: number; OOMKilled: boolean} = await Bun.file(`${ARTIFACTS}/${label}-exit.json`).json();
     assert.ok(exit.ExitCode === 0 && exit.OOMKilled === false);
     const {readiness, workloads} = await Bun.file(`${ARTIFACTS}/${label}-resources.json`).json();

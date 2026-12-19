@@ -52,14 +52,16 @@ function observations() {
   return Number(sql('SELECT count(*) FROM "Observation"', 'medplum'));
 }
 
-export async function trial(engine: Runtime, label: string, mode: 'measure' | 'pilot' | 'profile' | 'writes') {
+export async function trial(engine: Runtime, label: string, mode: 'measure' | 'pilot' | 'profile' | 'writes' | 'packages') {
   restore();
   assert.equal(sql('SELECT "version", "dataVersion", "firstBoot" FROM "DatabaseMigration" WHERE id = 1', 'medplum'), '123|60|f');
   try {
     const readiness = await start(engine, '0.5', {profile: mode === 'profile' || mode === 'writes'});
     const results = [];
     for (const workload of workloads) {
-      const count = mode === 'writes' ? (workload.kind === 'transaction' ? 1000 : 0) : workload[mode];
+      const count = mode === 'writes' || mode === 'packages'
+        ? (workload.kind === 'transaction' ? (mode === 'writes' ? 1000 : 500) : 0)
+        : workload[mode];
       if (!count) continue;
       const kind = workload.kind;
       await client('bench.ts', kind, String(workload.warm), '16', label + '-warm');
