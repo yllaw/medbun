@@ -16,11 +16,21 @@ permissions:
 jobs:
   compare:
     if: github.repository == 'yllaw/medbun' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     env:
       VERSION: ${{ inputs.version }}
       DIGEST: ${{ inputs.digest }}
+      ARCH: ${{ matrix.arch }}
+      RUNNER_LABEL: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -36,6 +46,8 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker pull "$ref"
           docker logout ghcr.io
+          test "$(dpkg --print-architecture)" = "$ARCH"
+          test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$ref")" = "linux/$ARCH"
           docker tag "$ref" "$(python3 release.py image)"
           docker inspect -f '{{json .Config.Labels}}' "$ref" > labels.json
           python3 - <<'PY'
@@ -59,15 +71,17 @@ jobs:
           python3 tools/benchmark-charts.py comparison
           cp Dockerfile comparison/
           {
-            echo "Medplum $VERSION on Linux AMD64, GitHub-hosted runner"
+            echo "Medplum $VERSION on Linux ${ARCH^^}, GitHub-hosted $RUNNER_LABEL"
             echo "Medbun image ghcr.io/yllaw/medbun@$DIGEST"
             echo "Medbun checkout $GITHUB_SHA"
-            lscpu | grep -E '^(Model name|CPU\(s\)):'
+            echo "Benchmark run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Memory $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) KiB"
+            lscpu | grep -E '^(Architecture|Model name|CPU\(s\)|Hypervisor vendor):'
           } > comparison/host.txt
           cat comparison/host.txt comparison/results.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: comparison-${{ inputs.version }}-amd64
+          name: comparison-${{ inputs.version }}-${{ matrix.arch }}
           path: comparison/
           if-no-files-found: error
           retention-days: 30
