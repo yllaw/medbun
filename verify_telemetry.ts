@@ -33,8 +33,8 @@ export function verify(report: Report, parent: string, state: {ExitCode: number;
   const express = new Set(spans.filter(s => s.parent === root.id && s.scope === PREFIX + 'express').map(s => s.id));
   if (!express.size) throw new Error('Missing Express middleware spans under HTTP');
   const nested = spans.filter(s => s.parent && express.has(s.parent));
-  if (!nested.some(s => s.scope === PREFIX + 'pg' && s.name.startsWith('pg.query'))) {
-    throw new Error('Missing PostgreSQL query under Express middleware');
+  if (!nested.some(s => s.scope === PREFIX + 'pg' && s.name.startsWith('pg.query') && s.rowCount)) {
+    throw new Error('Missing PostgreSQL query with row count under Express middleware');
   }
   if (!nested.some(s => s.scope === PREFIX + 'ioredis')) throw new Error('Missing Redis operation under Express middleware');
 }

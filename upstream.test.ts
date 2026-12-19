@@ -12,9 +12,9 @@ function container(...tags: string[]) {
 
 test('discover the newest missing stable release, then catch up on older ones', () => {
   const releases = [release('v5.9.0'), release('v5.10.0'), release('v5.3.0')];
-  const latest = `5.10.0-bun${BUN_VERSION}-aot`;
-  const older = `5.9.0-bun${BUN_VERSION}-aot`;
-  const packages = [container(`${latest}-amd64`, `5.10.0-bun${BUN_VERSION}`, '5.10.0-bun1.4.0')];
+  const latest = `5.10.0-bun${BUN_VERSION}-bundled-aot`;
+  const older = `5.9.0-bun${BUN_VERSION}-bundled-aot`;
+  const packages = [container(`${latest}-amd64`, `5.10.0-bun${BUN_VERSION}-aot`, `5.10.0-bun${BUN_VERSION}`, '5.10.0-bun1.4.0')];
   expect(pending(releases, packages)).toEqual({ version: '5.10.0', tag: latest });
   packages.push(container(latest));
   expect(pending(releases, packages)).toEqual({ version: '5.9.0', tag: older });
@@ -30,7 +30,7 @@ test('only published stable versions at or above the minimum can be requested', 
   ];
   expect(pending(releases, [])?.version).toBe('5.3.2');
   expect(pending(releases, [], '5.3.1')?.version).toBe('5.3.1');
-  expect(pending(releases, [container(`5.3.1-bun${BUN_VERSION}-aot`)], '5.3.1')).toBeUndefined();
+  expect(pending(releases, [container(`5.3.1-bun${BUN_VERSION}-bundled-aot`)], '5.3.1')).toBeUndefined();
   for (const version of ['5.3.0', '5.3.3', '5.4.0', '6.0.0', '6.1.0-rc.0', '5.3.1\nother=value']) {
     expect(() => pending(releases, [], version)).toThrow();
   }

@@ -7,7 +7,7 @@ export type TelemetryReport = {
   scopes: Record<string, number>;
   spans: Record<string, number>;
   metrics: Record<string, number>;
-  probe: { scope: string; name: string; id: string; parent?: string }[];
+  probe: { scope: string; name: string; id: string; parent?: string; rowCount?: boolean }[];
   decodeErrors: string[];
 };
 
@@ -68,7 +68,8 @@ function traces(scope: Buffer) {
     if (process.env.PROBE_TRACE_ID && parts.get(1)?.toString('hex') === process.env.PROBE_TRACE_ID) {
       const id = parts.get(2)?.toString('hex');
       if (!id) throw new Error('Missing probe span ID');
-      result.probe.push({ scope: name, name: spanName, id, parent: parts.get(4)?.toString('hex') });
+      const rowCount = messages(span, 9).some(attr => messages(attr, 1)[0]?.toString() === 'medplum.db.rowCount');
+      result.probe.push({ scope: name, name: spanName, id, parent: parts.get(4)?.toString('hex'), rowCount });
     }
   }
 }

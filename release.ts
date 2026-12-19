@@ -31,7 +31,7 @@ export const NODE_IMAGE = PINNED.MEDPLUM_IMAGE;
 export const MEDPLUM_VERSION = NODE_IMAGE.split('@')[0].split(':')[1];
 export const BUN_VERSION = PINNED.BUN_IMAGE.split('@')[0].split(':')[1];
 export function imageTag(version: string) {
-  return `${version}-bun${BUN_VERSION}-aot`;
+  return `${version}-bun${BUN_VERSION}-bundled-aot`;
 }
 export const IMAGE = `medbun:${imageTag(MEDPLUM_VERSION)}`;
 
