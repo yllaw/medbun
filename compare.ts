@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { ARTIFACTS, IMAGES, SERVER, prepare } from './prototype.ts';
-import { IMAGE, run } from './release.ts';
+import { run } from './release.ts';
 import { trial } from './experiment.ts';
 
 const orders = [
@@ -17,7 +17,7 @@ mkdirSync(phase, {recursive: true});
 const rounds = phase === 'measure' ? orders : orders.slice(0, 1);
 for (const [i, order] of rounds.entries()) {
   for (const variant of order) {
-    IMAGES.bun = variant === 'jit' ? 'medbun:matched-jit' : IMAGE;
+    IMAGES.bun = variant === 'jit' ? 'medbun:matched-jit' : 'medbun:full-aot';
     const engine = variant === 'node' ? 'node' : 'bun';
     const label: string = `${phase}-${i+1}-${variant}`;
     const image = IMAGES[engine];

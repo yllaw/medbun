@@ -30,6 +30,7 @@ async function snapshots() {
 
 function databaseStats() {
   return JSON.parse(sql(`SELECT json_build_object(
+    'tokenFunctionCalls', coalesce(sum(calls) FILTER (WHERE query LIKE 'SELECT %||array_to_string(%'),0),
     'indexes', coalesce(sum(calls) FILTER (WHERE query ILIKE 'CREATE INDEX%'),0),
     'observations', coalesce(sum(calls) FILTER (WHERE query LIKE 'INSERT INTO "Observation" %'),0),
     'history', coalesce(sum(calls) FILTER (WHERE query LIKE 'INSERT INTO "Observation_History" %'),0),

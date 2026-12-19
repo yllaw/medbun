@@ -1,11 +1,14 @@
-name: Compare runtimes
+name: Bundled AOT comparison
 on:
   push:
-    branches: [perf/bun-transaction-comparison]
+    branches: [perf/aot-dependencies-tracing]
     paths:
       - '.github/workflows/compare-runtimes.yml'
       - 'compare.ts'
       - 'experiment.ts'
+      - 'bundle.ts'
+      - 'qualify.ts'
+      - 'otel-collector.ts'
 permissions:
   contents: read
 jobs:
@@ -46,12 +49,21 @@ jobs:
           ENTRYPOINT ["bun", "--preload", "./packages/server/dist/otel/instrumentation.js", "--preload", "./medbun-preload.ts", "./packages/server/dist/index.js"]
           JIT
           docker build -f Dockerfile.jit -t medbun:matched-jit .
+          mkdir lab
+          chmod 777 lab
+          docker run --rm --network none -v "$PWD/bundle.ts:/usr/src/medplum/bundle.ts:ro" -v "$PWD/lab:/lab" --entrypoint bun medbun:matched-jit build bundle.ts --compile --aot --no-compile-runtime --aot-allow-code-from-disk --compile-inspector --outfile /lab/full.aot
+          docker build -q -t medbun:full-aot -f - lab <<'DOCKER'
+          FROM medbun:matched-jit
+          COPY full.aot ./medbun.aot
+          ENTRYPOINT ["bun", "--aot-program-file", "./medbun.aot"]
+          DOCKER
           {
             echo "$GITHUB_SHA $GITHUB_RUN_ID $ARCH $AOT"
             uptime
             nproc
             lscpu
-            docker image inspect -f '{{.Architecture}} {{.Id}} {{json .Config.Entrypoint}}' "$node_image" medbun:matched-jit "$AOT"
+            docker image inspect -f '{{.Architecture}} {{.Id}} {{json .Config.Entrypoint}}' "$node_image" medbun:matched-jit medbun:full-aot
+            sha256sum lab/full.aot
           } | tee host.txt
           bun prototype.ts native
           docker run --rm --network none --entrypoint bun medbun:matched-jit -e 'console.log(Bun.version, Bun.which("node"), Bun.file("packages/server/dist/index.js").size)'
@@ -61,20 +73,8 @@ jobs:
           bun prototype.ts start bun 2
           bun prototype.ts seed
           docker exec medbun-postgres-1 psql -U prototype -d prototype_seed -At -c 'SELECT * FROM "DatabaseMigration" WHERE id = 1' | tee -a host.txt
-      - name: Capture transaction CPU profiles separately
-        run: |
-          bun compare.ts profiles
-          sudo chown -R "$(id -u):$(id -g)" profiles
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: profiles-${{ matrix.arch }}
-          path: |
-            profiles/
-            host.txt
-            artifacts/*-native.json
-          if-no-files-found: error
-          retention-days: 14
-          overwrite: true
+      - name: Verify FHIR behavior, trace continuity, PostgreSQL spans and metrics
+        run: bun qualify.ts
       - name: Measure all six orders without profiling
         run: bun compare.ts measure
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -83,6 +83,8 @@ jobs:
           name: counters-${{ matrix.arch }}
           path: |
             measure/
+            artifacts/*-native.json
+            artifacts/bundled-telemetry.json
             host.txt
             Dockerfile.jit
             Dockerfile
