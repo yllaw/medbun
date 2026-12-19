@@ -2,7 +2,7 @@
 """Separate compatibility check, excluded from performance measurements."""
 import json
 import time
-from prototype import ROOT, ARTIFACTS, IMAGE, NETWORK, restore, start, stop, client, run
+from prototype import ROOT, ARTIFACTS, IMAGES, NETWORK, restore, start, stop, client, run
 COLLECTOR = 'medbun-collector'
 for runtime in ('node', 'bun'):
     restore()
@@ -10,7 +10,7 @@ for runtime in ('node', 'bun'):
         '--network-alias', 'collector', '--cpus', '0.5', '--memory', '256m',
         '--mount', f'type=bind,src={ROOT},dst=/prototype,readonly',
         '--mount', f'type=bind,src={ARTIFACTS},dst=/artifacts',
-        '--entrypoint', 'node', IMAGE, '/prototype/otel-collector.mjs', runtime)
+        '--entrypoint', 'node', IMAGES['node'], '/prototype/otel-collector.mjs', runtime)
     try:
         start(runtime, '1', telemetry=True)
         for kind in ('patient', 'search', 'transaction', 'bot'):

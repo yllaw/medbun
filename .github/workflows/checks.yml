@@ -2,6 +2,9 @@ name: Checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '19 6 * * 1'
 permissions:
   contents: read
 jobs:
@@ -11,6 +14,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Test response validation
         run: node --test metrics.test.mjs
+      - name: Test upstream release selection
+        run: python3 -m unittest -v test_release
       - name: Verify published measurements
         run: python3 tools/verify-results.py
       - name: Check source syntax
@@ -19,3 +24,42 @@ jobs:
           python3 -m py_compile prototype.py experiment.py summarize.py telemetry.py telemetry-canary.py tools/verify-results.py
       - name: Check isolated service configuration
         run: docker compose config --quiet
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the pinned tag, source archive and image
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        run: |
+          python3 release.py sync --version "$(python3 -c 'import release; print(release.MEDPLUM_VERSION)')"
+          git diff --exit-code -- Dockerfile
+      - name: Resolve the latest stable Medplum release
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          python3 release.py sync
+          git diff -- Dockerfile
+      - name: Build the Bun server and verify native dependencies
+        run: |
+          python3 release.py build
+          python3 prototype.py native
+      - name: Migrate and seed an empty database with Bun
+        run: |
+          docker compose up -d --wait postgres redis
+          python3 prototype.py start bun 2
+          python3 prototype.py seed
+      - name: Compare both entrypoints on the same snapshot
+        run: |
+          python3 prototype.py start bun 2
+          python3 prototype.py smoke bun
+          python3 prototype.py restore
+          python3 prototype.py start node 2
+          python3 prototype.py smoke node
+      - name: Stop the test containers
+        if: always()
+        run: python3 prototype.py stop
+      - name: Flag upstream changes for review
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: git diff --exit-code -- Dockerfile

@@ -1,12 +1,47 @@
 # medbun
 
-Run the unmodified Medplum server on Bun and compare it with its shipped Node runtime.
+Medbun builds and runs the Medplum server with **Bun 1.5**. It tracks stable upstream releases until Medplum ships its own Bun server. It keeps the upstream application code, API, migrations, workers, configuration, and dependencies.
 
-**Experimental.** The tested API, background worker and local Bot workflows run on Bun without Medplum source patches. Automatic OpenTelemetry tracing does not have parity. Production readiness and a precise performance uplift remain unproven.
+**For staging with synthetic data.** Medplum 5.3.1 passed all nine local checks on Bun 1.5.0 and on the official Node image. Express tracing is missing on Bun. Metrics, sustained load, and production recovery still need qualification. See the [self-hosting assessment](docs/self-hosting.md) for evidence and rollout criteria. The Compose project here is an isolated test environment with fixed credentials.
 
-medbun provides a pinned Docker image overlay, synthetic FHIR workloads, compatibility checks and reproducible benchmark scripts. It is an independent project. The Medplum application and its dependencies remain unchanged.
+## Build the server
 
-## Initial benchmark
+Use Docker with BuildKit, Compose v2 or later, and Python 3.10 or later. You do not need to install Bun or npm dependencies on the host.
+
+```sh
+git clone https://github.com/yllaw/medbun.git
+cd medbun
+python3 release.py build
+python3 release.py image
+```
+
+The [Dockerfile](Dockerfile) pins the Medplum source commit and archive checksum, the matching official server image, and the Bun image. It compares the server package manifests, then compiles the upstream server and OpenTelemetry entry points with `bun build --target=bun`. Compilation runs offline. The final image keeps Medplum's production packages, native modules, assets, and non-root user. Bun starts the server and preloads the telemetry initializer.
+
+[Use the image in an existing Medplum stack](docs/self-hosting.md#try-the-image-in-staging) or [run the local comparison](docs/run.md). The comparison uses the original upstream image for Node. The web app, SDKs, and remote Bot runtimes stay upstream.
+
+## Follow upstream maintenance
+
+```sh
+python3 release.py sync
+git diff -- Dockerfile
+python3 release.py build
+```
+
+`sync` requires Git and Docker Buildx. It selects the highest stable Medplum version tag. Use `python3 release.py sync --version X.Y.Z` for a specific release. It resolves the tag, verifies the source package version, and updates the source and image pins together. It leaves Bun pinned separately. Review the release notes and [run the compatibility checks](docs/run.md) before adopting an update.
+
+[CI](.github/workflows/checks.yml) verifies the pinned release on pushes and pull requests. The weekly and manual jobs try the latest stable release in a disposable checkout. They show the Dockerfile diff and flag any change for review. They cannot push, publish images, or deploy.
+
+## Historical benchmark
+
+The published comparison used Medplum 5.2.9 and Bun 1.4.4 with the original upstream bundle. Its performance results apply only to that experiment. See the [report](benchmarks/2026-10-28/REPORT.md) and [methodology](docs/methodology.md).
+
+```sh
+node --test metrics.test.mjs
+python3 tools/verify-results.py
+```
+
+<details>
+<summary>October 2026 measurements and compatibility checks</summary>
 
 The first experiment compared Medplum **5.2.9**, Node **24.22.1** and Bun **1.4.4** on Linux ARM64 containers. Each server had **0.5 CPU and 2 GiB**, with the same configuration and dependencies. The dataset contained 500 synthetic Patients and 10,000 Observations.
 
@@ -66,13 +101,13 @@ Lower is better. Units are milliseconds. These are medians of each run's percent
 
 [Full report](benchmarks/2026-10-28/REPORT.md) · [Numerical summary](benchmarks/2026-10-28/summary.json) · [All measured batches](benchmarks/2026-10-28) · [Methodology](docs/methodology.md)
 
-## Compatibility
+### Compatibility in the initial experiment
 
 Both runtimes passed nine synthetic end-to-end checks covering authenticated reads through OAuth, denied unauthenticated access, invalid FHIR, ordered searches, persisted transaction writes, rollback, VM Bots, queued subscriptions and project isolation.
 
 The shipped native bcrypt 6.0.0 module also hashed and verified synthetic passwords on both runtimes. All ten measured server processes stopped with exit code zero and no OOM kill. Shutdown with in-flight work was not tested.
 
-### Automatic tracing is a known gap
+### Automatic tracing in October 2026
 
 A separate check sent the same four 30-request workloads to both runtimes with telemetry enabled. Node exported 124 HTTP spans, 894 Express spans, 931 PostgreSQL spans and 2,158 Redis spans. Bun exported zero automatic spans. A manually created span reached the collector on both runtimes.
 
@@ -80,51 +115,7 @@ The SDK/export transport works in that positive control. Automatic instrumentati
 
 **The performance comparison disabled telemetry on both runtimes.** Instrumented production performance is unmeasured. Do not interpret successful API calls as proof of observability parity.
 
-## Run it
-
-Requirements are Docker with Compose v2, Python 3.10 or newer and a local Unix Docker socket. The tested architecture is ARM64. No host npm dependencies are required for the experiment.
-
-```sh
-git clone https://github.com/yllaw/medbun.git
-cd medbun
-docker build -t medbun:5.2.9-bun1.4.4 .
-docker compose up -d --wait postgres redis
-python3 prototype.py start node 2
-python3 prototype.py seed
-python3 prototype.py start bun 2
-python3 prototype.py smoke bun
-```
-
-Initial seeding takes several minutes. A successful smoke run prints nine passing checks. The project uses an internal Docker network with no published ports and fixed synthetic credentials. Use only the generated synthetic data. This configuration is not intended for deployment.
-
-Follow the [run guide](docs/run.md) to compare Node, restore fixtures, run the five pairs, inspect telemetry and stop the containers. New results go into the ignored `artifacts/` directory. The published results remain separate.
-
-```sh
-python3 experiment.py measure
-python3 summarize.py
-python3 prototype.py stop
-```
-
-Only one experiment can use the `medbun` container names at a time. Restoring fixtures replaces the database in this project's dedicated Postgres container and clears its dedicated Redis.
-
-## Recheck the published data
-
-The repository includes every measured latency sample and the CPU and memory counters needed to reconstruct the summary. Private repository context, account information, Docker identifiers and generated resource payloads are excluded.
-
-```sh
-node --test metrics.test.mjs
-python3 tools/verify-results.py
-```
-
-The checks verify all 40 measured batches, recompute latency percentiles and throughput, and reconstruct the exact numerical summary. CI runs these checks without starting a Medplum deployment.
-
-## Scope and next steps
-
-Keep the upstream source unchanged where possible. The Docker overlay adds Bun to the official Medplum image and selects the runtime at startup. Node remains in the image for the baseline and test helpers. This project does not replace upstream build tooling or AWS Lambda runtimes.
-
-The next useful work is automatic tracing parity, a quiet benchmark on deployment-matching hardware, and wider regression and soak coverage. Cloud storage, TLS, load balancers, external integrations, WebSockets and real application journeys were not tested. The VM Bot test uses local file storage and trivial arithmetic.
-
-For an upstream update, change the image tag and digest, then repeat compatibility and performance qualification. A synchronized mirror alone cannot establish that a new release works on Bun. No automatic upstream promotion is configured.
+</details>
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for checks and benchmark submissions.
 

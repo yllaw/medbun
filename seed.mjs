@@ -13,6 +13,14 @@ assert.equal(memberships.entry?.length, 1);
 const membership = memberships.entry[0].resource;
 await ok(admin, `/fhir/R4/ProjectMembership/${membership.id}`, { method: 'PUT', body: { ...membership, admin: true } });
 const accessToken = await token(client.id);
+
+// Upstream Bot initialization persists this trusted synthetic code as Binary resources.
+const code = 'exports.handler = async function () { const values = Array.from({ length: 100 }, (_, i) => i); return { ok: true, count: values.length, sum: values.reduce((a, b) => a + b, 0) }; };';
+const bot = await ok(admin, `/admin/projects/${project.id}/bot`, { body: {
+  name: 'Synthetic compatibility bot', runtimeVersion: 'vmcontext',
+  executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') },
+} });
+
 const patientIds = [];
 for (let offset = 0; offset < 500; offset += 50) {
   const entry = Array.from({ length: 50 }, (_, i) => ({
@@ -30,12 +38,6 @@ for (let offset = 0; offset < patientIds.length; offset += 5) {
   if (offset % 100 === 0) console.log(JSON.stringify({ seededPatients: offset + 5, observations: (offset + 5) * 20 }));
 }
 
-// Upstream Bot initialization persists this trusted synthetic code as Binary resources.
-const code = 'exports.handler = async function () { const values = Array.from({ length: 100 }, (_, i) => i); return { ok: true, count: values.length, sum: values.reduce((a, b) => a + b, 0) }; };';
-const bot = await ok(accessToken, `/admin/projects/${project.id}/bot`, { body: {
-  name: 'Synthetic compatibility bot', runtimeVersion: 'vmcontext',
-  executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') },
-} });
 const fixture = { projectId: project.id, clientId: client.id, patientIds, botId: bot.id, patientCount: 500, observationCount: 10000 };
 writeFileSync('/artifacts/fixture.json', JSON.stringify(fixture, null, 2));
 console.log(JSON.stringify({ seedComplete: true, patientCount: 500, observationCount: 10000, bot: Boolean(bot.id) }));
