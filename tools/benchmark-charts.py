@@ -15,6 +15,19 @@ METRICS = [
 RUNTIMES = {'bun': ('Medbun', '#ffc487'), 'node': ('Medplum on Node.js', '#abbcff')}
 
 
+def comparison(bun, node, higher):
+    if bun['min'] <= node['max'] and node['min'] <= bun['max']:
+        return 'Too close', '#c2c2d4'
+    ratio = bun['median'] / node['median']
+    color = '#7ee6bf' if (ratio > 1) == higher else '#ff9b95'
+    if higher:
+        return f'{ratio:.2f}× Node', color
+    direction = 'lower' if ratio < 1 else 'higher'
+    difference = abs(ratio - 1)
+    percent = '<1%' if difference < 0.01 else f'{difference:.0%}'
+    return f'{percent} {direction}', color
+
+
 def panel(rows, index, key, title, unit, decimals):
     x, y = 16 + (index % 2) * 546, 84 + (index // 2) * 368
     higher = key == 'successRps'
@@ -31,7 +44,9 @@ def panel(rows, index, key, title, unit, decimals):
     ]
     for i, (kind, name) in enumerate(WORKLOADS.items()):
         center = 120 + 65 * i
-        lines.append(f'<text x="24" y="{center + 7}">{name}</text>')
+        label, accent = comparison(rows[kind]['bun'][key], rows[kind]['node'][key], higher)
+        lines.append(f'<text x="24" y="{center - 5}">{name}</text>')
+        lines.append(f'<text x="24" y="{center + 19}" fill="{accent}" class="value">{escape(label)}</text>')
         for j, (runtime, (_, color)) in enumerate(RUNTIMES.items()):
             value = rows[kind][runtime][key]
             top = center - 20 + 24 * j
@@ -50,7 +65,7 @@ def panel(rows, index, key, title, unit, decimals):
 def chart(rows, release, engines):
     parts = ['''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 862" width="1110" height="862" role="img" aria-labelledby="title desc">
 <title id="title">Medbun and the official Medplum server</title>
-<desc id="desc">Five-run median throughput, CPU time, working set and p95 latency. Each pair shows Medbun above Node.js. White marks span the observed minimum and maximum. See the adjacent results table for values.</desc>
+<desc id="desc">Five-run median throughput, CPU time, working set and p95 latency. Each pair shows Medbun above Node.js. Labels compare Medbun with Node.js, or say “Too close” when the observed ranges overlap. See the adjacent results table for values.</desc>
 <defs>
   <linearGradient id="bun"><stop stop-color="#ff867a"/><stop offset="1" stop-color="#ffcd88"/></linearGradient>
   <linearGradient id="node"><stop stop-color="#767bcd"/><stop offset="1" stop-color="#a6bcff"/></linearGradient>
@@ -69,7 +84,7 @@ text { font: 21px Arial, Helvetica, sans-serif }
         parts.append(f'<rect x="{x}" y="36" width="28" height="14" rx="4" fill="url(#{runtime})"/>'
                      f'<text x="{x + 39}" y="50">{name}</text>')
     parts.extend(panel(rows, i, *metric) for i, metric in enumerate(METRICS))
-    parts.append('<text x="40" y="841" class="detail">Bars show medians of five runs. White marks show the range. Each panel starts at zero.</text>')
+    parts.append('<text x="40" y="841" class="detail">Medbun vs Node.js · Five-run medians · White marks show ranges · “Too close” means ranges overlap.</text>')
     return '\n'.join(parts + ['</g>', '</svg>', ''])
 
 

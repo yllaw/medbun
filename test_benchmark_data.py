@@ -58,8 +58,29 @@ class BenchmarkDataTests(unittest.TestCase):
         self.assertIn('Official · Node 24.22.1', labels)
         self.assertIn('439.6', labels)
         self.assertIn('295.7', labels)
+        self.assertIn('1.49× Node', labels)
         subprocess.run([*command, '--check'], check=True)
         path.write_text(path.read_text().replace('439.6', '123.4'))
         result = subprocess.run([*command, '--check'], capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('comparison.svg', result.stderr)
+
+    def test_callouts_compare_unrounded_medians_and_flag_overlapping_ranges(self):
+        self.run_tool(self.source, self.output)
+        summary = self.output / 'summary.json'
+        data = json.loads(summary.read_text())
+        row = data['workloads']['patient']
+        row['bun']['successRps'] = dict(min=14, median=14.96, max=16)
+        row['node']['successRps'] = dict(min=9, median=10.04, max=11)
+        row['bun']['serverCpuMsPerRequest'] = dict(min=2.3, median=2.4, max=2.5)
+        row['node']['serverCpuMsPerRequest'] = dict(min=1.9, median=2, max=2.1)
+        row['bun']['serverWorkingSetMiB'] = dict(min=300, median=320, max=340)
+        row['node']['serverWorkingSetMiB'] = dict(min=380, median=400, max=420)
+        row['bun']['p95Ms'] = dict(min=90, median=95, max=100)
+        row['node']['p95Ms'] = dict(min=100, median=105, max=110)
+        summary.write_text(json.dumps(data))
+        subprocess.run([sys.executable, CHARTS, self.output], check=True)
+        figure = ElementTree.parse(self.output / 'comparison.svg')
+        labels = [element.text for element in figure.findall('.//{*}text')]
+        self.assertEqual([labels[i + 1] for i, label in enumerate(labels) if label == 'Patient read'],
+                         ['1.49× Node', '20% higher', '20% lower', 'Too close'])
