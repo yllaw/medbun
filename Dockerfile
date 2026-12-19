@@ -19,15 +19,19 @@ RUN --network=none cmp package.json /tmp/release.json && \
     bun build src/index.ts src/otel/instrumentation.ts --root=src --outdir=dist \
     --target=bun --format=esm --packages=external --sourcemap=linked
 
-RUN --network=none bun build dist/index.js --compile --aot --no-compile-runtime --packages=external \
-    --aot-allow-code-from-disk --compile-inspector \
-    --compile-exec-argv="--preload ./packages/server/dist/otel/instrumentation.js --preload ./medbun-preload.ts" \
-    --outfile medbun.aot
-
 FROM ${BUN_IMAGE} AS runtime-files
 RUN --network=none --mount=from=upstream,target=/upstream \
     cp -a /upstream/. /runtime && \
     rm /runtime/usr/bin/node && rm -rf /runtime/usr/src/medplum/packages/server/dist
+
+# Resolve imports against the exact production dependency tree, including workspace links.
+FROM ${BUN_IMAGE} AS bundle
+WORKDIR /usr/src/medplum
+COPY --from=runtime-files /runtime/usr/src/medplum/ ./
+COPY --from=build /src/packages/server/dist/ ./packages/server/dist/
+COPY bundle.ts ./
+RUN --network=none bun build bundle.ts --compile --aot --no-compile-runtime \
+    --aot-allow-code-from-disk --compile-inspector --outfile medbun.aot
 
 FROM scratch
 COPY --from=runtime-files /runtime/ /
@@ -47,7 +51,7 @@ COPY --from=build /src/LICENSE.txt /src/NOTICE ./licenses/medplum/
 COPY --from=build --chmod=644 /src/bun-LICENSE.md ./licenses/
 COPY --from=build /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=build /src/packages/server/dist/otel/ ./packages/server/dist/otel/
-COPY --from=build /src/packages/server/medbun.aot ./medbun.aot
+COPY --from=bundle /usr/src/medplum/medbun.aot ./medbun.aot
 COPY preload.ts ./medbun-preload.ts
 USER 1000
 ENTRYPOINT ["bun", "--aot-program-file", "./medbun.aot"]

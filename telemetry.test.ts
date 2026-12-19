@@ -8,7 +8,7 @@ function report() {
     probe: [
       {id: 'http', parent: 'caller', scope: PREFIX + 'http', name: 'GET /fhir/R4/{*splat}'},
       {id: 'route', parent: 'http', scope: PREFIX + 'express', name: 'route'},
-      {id: 'sql', parent: 'route', scope: PREFIX + 'pg', name: 'pg.query:SELECT medplum'},
+      {id: 'sql', parent: 'route', scope: PREFIX + 'pg', name: 'pg.query:SELECT medplum', rowCount: true},
       {id: 'redis', parent: 'route', scope: PREFIX + 'ioredis', name: 'get'},
     ],
   };
@@ -55,4 +55,10 @@ test('requires a clean shutdown', () => {
   for (const invalid of [{ExitCode: 137}, {OOMKilled: true}]) {
     expect(() => verify(report(), 'caller', {...state, ...invalid})).toThrow('shut down');
   }
+});
+
+test('requires the upstream row count hook on the nested PostgreSQL query', () => {
+  const data = report();
+  data.probe[2].rowCount = false;
+  expect(() => verify(data, 'caller', state)).toThrow('row count');
 });
