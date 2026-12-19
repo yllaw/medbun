@@ -30,6 +30,11 @@ async function snapshots() {
 
 function databaseStats() {
   return JSON.parse(sql(`SELECT json_build_object(
+    'indexes', coalesce(sum(calls) FILTER (WHERE query ILIKE 'CREATE INDEX%'),0),
+    'observations', coalesce(sum(calls) FILTER (WHERE query LIKE 'INSERT INTO "Observation" %'),0),
+    'history', coalesce(sum(calls) FILTER (WHERE query LIKE 'INSERT INTO "Observation_History" %'),0),
+    'refs', coalesce(sum(calls) FILTER (WHERE query LIKE 'INSERT INTO "Observation_References" %'),0),
+    'patientReads', coalesce(sum(calls) FILTER (WHERE query LIKE 'SELECT "Patient"."content"%'),0),
     'calls', coalesce(sum(calls),0), 'execMs', coalesce(sum(total_exec_time),0),
     'rows', coalesce(sum(rows),0), 'sharedHits', coalesce(sum(shared_blks_hit),0),
     'sharedReads', coalesce(sum(shared_blks_read),0), 'tempReads', coalesce(sum(temp_blks_read),0),
@@ -49,6 +54,7 @@ function observations() {
 
 export async function trial(engine: Runtime, label: string, mode: 'measure' | 'pilot' | 'profile' | 'writes') {
   restore();
+  assert.equal(sql('SELECT "version", "dataVersion", "firstBoot" FROM "DatabaseMigration" WHERE id = 1', 'medplum'), '123|60|f');
   try {
     const readiness = await start(engine, '0.5', {profile: mode === 'profile' || mode === 'writes'});
     const results = [];

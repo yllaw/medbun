@@ -55,11 +55,12 @@ jobs:
           } | tee host.txt
           bun prototype.ts native
           docker run --rm --network none --entrypoint bun medbun:matched-jit -e 'console.log(Bun.version, Bun.which("node"), Bun.file("packages/server/dist/index.js").size)'
-      - name: Create the shared synthetic snapshot
+      - name: Wait for all post-deploy migrations before taking the snapshot
         run: |
           docker compose up -d --wait postgres redis
           bun prototype.ts start bun 2
           bun prototype.ts seed
+          docker exec medbun-postgres-1 psql -U prototype -d prototype_seed -At -c 'SELECT * FROM "DatabaseMigration" WHERE id = 1' | tee -a host.txt
       - name: Capture transaction CPU profiles separately
         run: |
           bun compare.ts profiles

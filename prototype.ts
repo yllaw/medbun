@@ -114,6 +114,14 @@ async function seed() {
   }
   if (hasFixture()) throw new Error('Partial fixture state. Inspect prototype artifacts before reseeding');
   console.log(await client('seed.ts'));
+  const migration = () => sql('SELECT "version", "dataVersion", "firstBoot" FROM "DatabaseMigration" WHERE id = 1', 'medplum');
+  console.log('Migration at end of seed', migration());
+  const deadline = Date.now() + 300000;
+  while (migration() !== '123|60|f') {
+    if (Date.now() > deadline) throw new Error('Medplum 5.3.1 has pending migrations');
+    await Bun.sleep(1000);
+  }
+  console.log('Migration at snapshot', migration());
   stop('seed');
   sql('CREATE EXTENSION IF NOT EXISTS pg_stat_statements', 'medplum');
   sql('VACUUM ANALYZE', 'medplum');
