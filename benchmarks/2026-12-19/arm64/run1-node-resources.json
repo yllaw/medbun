@@ -1,0 +1,342 @@
+{
+  "readiness": {
+    "runtime": "node",
+    "engine": "Node 24.22.1",
+    "health": {
+      "ok": true,
+      "postgres": true,
+      "redis": true,
+      "version": "5.3.1-87a80a0"
+    }
+  },
+  "workloads": [
+    {
+      "label": "run1-node",
+      "kind": "patient",
+      "requests": 5000,
+      "successes": 5000,
+      "failures": 0,
+      "concurrency": 16,
+      "elapsedMs": 24418.282476,
+      "successRps": 204.76460639335917,
+      "p50Ms": 89.92477299999996,
+      "p95Ms": 101.07073200000013,
+      "p99Ms": 222.65927299999998,
+      "clientCpu": {
+        "user": 2683505,
+        "system": 358971
+      },
+      "resources": {
+        "hostLoadBefore": [
+          2.380859375
+        ],
+        "before": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 16377247000
+              },
+              "throttling_data": {
+                "periods": 331,
+                "throttled_periods": 325
+              }
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 47977451000
+              }
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 4151614000
+              }
+            }
+          }
+        },
+        "after": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 28575139000
+              },
+              "throttling_data": {
+                "periods": 579,
+                "throttled_periods": 569
+              }
+            },
+            "memory_stats": {
+              "usage": 656056320,
+              "stats": {
+                "inactive_file": 12288
+              }
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 50154200000
+              }
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 5337506000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "label": "run1-node",
+      "kind": "search",
+      "requests": 1500,
+      "successes": 1500,
+      "failures": 0,
+      "concurrency": 16,
+      "elapsedMs": 10160.972171,
+      "successRps": 147.62366973911085,
+      "p50Ms": 100.6070120000004,
+      "p95Ms": 170.81075800000053,
+      "p99Ms": 527.1052750000003,
+      "clientCpu": {
+        "user": 2142723,
+        "system": 273266
+      },
+      "resources": {
+        "hostLoadBefore": [
+          3.287109375
+        ],
+        "before": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 30412243000
+              },
+              "throttling_data": {
+                "periods": 619,
+                "throttled_periods": 605
+              }
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 51354142000
+              }
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 5495865000
+              }
+            }
+          }
+        },
+        "after": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 35522723000
+              },
+              "throttling_data": {
+                "periods": 724,
+                "throttled_periods": 706
+              }
+            },
+            "memory_stats": {
+              "usage": 675262464,
+              "stats": {
+                "inactive_file": 12288
+              }
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 53355437000
+              }
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 5920472000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "label": "run1-node",
+      "kind": "transaction",
+      "requests": 500,
+      "successes": 500,
+      "failures": 0,
+      "concurrency": 16,
+      "elapsedMs": 11090.366832,
+      "successRps": 45.08417147729564,
+      "p50Ms": 369.6477709999999,
+      "p95Ms": 404.6749870000003,
+      "p99Ms": 469.37800100000004,
+      "clientCpu": {
+        "user": 871665,
+        "system": 134145
+      },
+      "resources": {
+        "hostLoadBefore": [
+          2.81298828125
+        ],
+        "before": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 38686964000
+              },
+              "throttling_data": {
+                "periods": 790,
+                "throttled_periods": 768
+              }
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 55394633000
+              }
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 6180759000
+              }
+            }
+          }
+        },
+        "after": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 44251527000
+              },
+              "throttling_data": {
+                "periods": 902,
+                "throttled_periods": 879
+              }
+            },
+            "memory_stats": {
+              "usage": 677961728,
+              "stats": {
+                "inactive_file": 12288
+              }
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 59906011000
+              }
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 6822805000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "label": "run1-node",
+      "kind": "bot",
+      "requests": 500,
+      "successes": 500,
+      "failures": 0,
+      "concurrency": 16,
+      "elapsedMs": 7709.919512,
+      "successRps": 64.85152007381942,
+      "p50Ms": 214.1910509999998,
+      "p95Ms": 289.0639289999999,
+      "p99Ms": 774.9872759999998,
+      "clientCpu": {
+        "user": 580094,
+        "system": 84677
+      },
+      "resources": {
+        "hostLoadBefore": [
+          2.64501953125
+        ],
+        "before": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 46099917000
+              },
+              "throttling_data": {
+                "periods": 941,
+                "throttled_periods": 915
+              }
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 60414597000
+              }
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 6970275000
+              }
+            }
+          }
+        },
+        "after": {
+          "medbun-server": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 49960853000
+              },
+              "throttling_data": {
+                "periods": 1021,
+                "throttled_periods": 992
+              }
+            },
+            "memory_stats": {
+              "usage": 687247360,
+              "stats": {
+                "inactive_file": 3072000
+              }
+            }
+          },
+          "medbun-postgres-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 63180825000
+              }
+            }
+          },
+          "medbun-redis-1": {
+            "cpu_stats": {
+              "cpu_usage": {
+                "total_usage": 7339609000
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
