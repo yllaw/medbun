@@ -18,13 +18,16 @@ const colors = { bun: '#ffc487', node: '#abbcff' };
 type Range = Pick<Rows['patient']['bun']['successRps'], 'min' | 'median' | 'max'>;
 type Metric = typeof metrics[number];
 
-export function comparison(bun: Range, node: Range, higher: boolean) {
+export function comparison(bun: Range, node: Range, key: Metric[0]) {
+  const higher = key === 'successRps';
   if (bun.min <= node.max && node.min <= bun.max) return { label: 'Too close', color: '#c2c2d4', outcome: 'tie' };
   const ratio = bun.median / node.median;
   const gain = (ratio > 1) === higher;
   const difference = Math.abs(ratio - 1);
   const percent = difference < 0.01 ? '<1%' : `${(difference * 100).toFixed(0)}%`;
-  const label = higher ? `${ratio.toFixed(2)}× Node` : `${percent} ${ratio < 1 ? 'lower' : 'higher'}`;
+  const label = key === 'serverWorkingSetMiB'
+    ? ratio < 1 ? `${(node.median / bun.median).toFixed(1)}× less` : `${ratio.toFixed(1)}× more`
+    : higher ? `${ratio.toFixed(2)}× Node` : `${percent} ${ratio < 1 ? 'lower' : 'higher'}`;
   return { label, color: gain ? '#7ee6bf' : '#ff9b95', outcome: gain ? 'gain' : 'loss' };
 }
 
@@ -48,7 +51,7 @@ function panel(rows: Rows, index: number, [key, title, unit, decimals]: Metric) 
   ];
   for (const [i, kind] of kinds.entries()) {
     const center = 120 + 65 * i;
-    const { label, color } = comparison(rows[kind].bun[key], rows[kind].node[key], higher);
+    const { label, color } = comparison(rows[kind].bun[key], rows[kind].node[key], key);
     lines.push(
       `<text x="24" y="${center - 5}">${workloads[kind]}</text>`,
       `<text x="24" y="${center + 19}" fill="${color}" class="value">${Bun.escapeHTML(label)}</text>`,

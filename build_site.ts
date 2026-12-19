@@ -11,7 +11,7 @@ const assets = ['style.css', 'mark.svg', 'sitemap.xml', 'llm.txt', 'llms.txt', '
 function readHighlight(row: Comparison) {
   const bun = row.bun.successRps;
   const node = row.node.successRps;
-  const { outcome } = comparison(bun, node, true);
+  const { outcome } = comparison(bun, node, 'successRps');
   const takeaway = outcome === 'tie' ? 'The trial ranges overlap.'
     : `That’s <strong>${(bun.median / node.median).toFixed(2)}× the throughput</strong>.`;
   return `Medbun served ${bun.median.toFixed(1)} Patient reads per second compared with ` +
@@ -27,7 +27,7 @@ function* panels(arch: string, rows: Rows, maxima: number[]) {
     yield `<p class="unit">${displayUnit} · ${direction} is better</p>`;
     for (const kind of kinds) {
       const row = rows[kind];
-      const { outcome, label } = comparison(row.bun[key], row.node[key], higher);
+      const { outcome, label } = comparison(row.bun[key], row.node[key], key);
       yield `<div class="row"><div class="row-label"><h3>${workloads[kind]}</h3>` +
         `<strong class="${outcome}">${Bun.escapeHTML(label)}</strong></div>`;
       for (const runtime of runtimes) {

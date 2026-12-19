@@ -117,7 +117,7 @@ text { font: 21px Arial, Helvetica, sans-serif }
 <text x="509" y="40" class="detail" text-anchor="end">↓ Lower is better</text>
 <path d="M24 82H508" stroke="#393949"/>
 <text x="24" y="115">Patient read</text>
-<text x="24" y="139" fill="#7ee6bf" class="value">41% lower</text>
+<text x="24" y="139" fill="#7ee6bf" class="value">1.7× less</text>
 <rect x="164" y="100" width="260" height="15" rx="4" fill="#303141"/>
 <rect x="164" y="100" width="145.83" height="15" rx="4" fill="url(#bun)"/>
 <path d="M296.31 103v9m0-4.5H310.53m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
@@ -127,7 +127,7 @@ text { font: 21px Arial, Helvetica, sans-serif }
 <path d="M405.57 127v9m0-4.5H413.31m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
 <text x="508" y="138" text-anchor="end" fill="#abbcff" class="value">615.6</text>
 <text x="24" y="180">Search</text>
-<text x="24" y="204" fill="#7ee6bf" class="value">38% lower</text>
+<text x="24" y="204" fill="#7ee6bf" class="value">1.6× less</text>
 <rect x="164" y="165" width="260" height="15" rx="4" fill="#303141"/>
 <rect x="164" y="165" width="157.92" height="15" rx="4" fill="url(#bun)"/>
 <path d="M316.14 168v9m0-4.5H329.37m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
@@ -137,7 +137,7 @@ text { font: 21px Arial, Helvetica, sans-serif }
 <path d="M414.87 192v9m0-4.5H420.61m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
 <text x="508" y="203" text-anchor="end" fill="#abbcff" class="value">637.1</text>
 <text x="24" y="245">Transaction</text>
-<text x="24" y="269" fill="#7ee6bf" class="value">42% lower</text>
+<text x="24" y="269" fill="#7ee6bf" class="value">1.7× less</text>
 <rect x="164" y="230" width="260" height="15" rx="4" fill="#303141"/>
 <rect x="164" y="230" width="147.47" height="15" rx="4" fill="url(#bun)"/>
 <path d="M299.13 233v9m0-4.5H329.94m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
@@ -147,7 +147,7 @@ text { font: 21px Arial, Helvetica, sans-serif }
 <path d="M409.21 257v9m0-4.5H421.63m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
 <text x="508" y="268" text-anchor="end" fill="#abbcff" class="value">635.1</text>
 <text x="24" y="310">VM Bot</text>
-<text x="24" y="334" fill="#7ee6bf" class="value">39% lower</text>
+<text x="24" y="334" fill="#7ee6bf" class="value">1.6× less</text>
 <rect x="164" y="295" width="260" height="15" rx="4" fill="#303141"/>
 <rect x="164" y="295" width="155.09" height="15" rx="4" fill="url(#bun)"/>
 <path d="M308.56 298v9m0-4.5H323.19m0-4.5v9" stroke="#fff" stroke-width="1.5"/>

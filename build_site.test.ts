@@ -98,6 +98,11 @@ test('both architectures render all reviewed medians on shared scales', async ()
     expect(page).toContain(`/${arch}/results.md`);
     expect(readme).toContain(`https://medbun.org/?arch=${arch}#benchmarks`);
     const panel = panels.find(p => p.attributes.id === `${arch}-metric-0`)!;
+    const memory = panels.find(p => p.attributes.id === `${arch}-metric-2`)!;
+    expect(descendants(memory, 'strong').map(s => s.children[0])).toEqual(rows.map(row => {
+      const factor = row.node.serverWorkingSetMiB.median / row.bun.serverWorkingSetMiB.median;
+      return `${factor.toFixed(1)}× less`;
+    }));
     const labels = rows.map(row => {
       const b = row.bun.successRps, n = row.node.successRps;
       const overlap = Math.max(b.min, n.min) <= Math.min(b.max, n.max);
