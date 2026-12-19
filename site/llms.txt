@@ -1,0 +1,16 @@
+# Medbun
+
+> Medbun builds and runs the Medplum FHIR server with Bun. The upstream application stays unchanged.
+
+## Self-hosting
+
+- [Migration prompt](https://medbun.org/llm.txt): Copy this prompt into a coding agent for a staging rehearsal.
+- [Migration and rollback](https://github.com/yllaw/medbun/blob/main/docs/migration.md)
+- [Production checklist](https://github.com/yllaw/medbun/blob/main/docs/self-hosting.md)
+- [Versioned Docker images](https://github.com/yllaw/medbun/pkgs/container/medbun)
+
+## Benchmarks
+
+- [AMD64 results](https://medbun.org/?arch=amd64#benchmarks)
+- [ARM64 results](https://medbun.org/?arch=arm64#benchmarks)
+- [Reproduction guide](https://github.com/yllaw/medbun/blob/main/docs/run.md)

@@ -20,8 +20,10 @@ jobs:
         run: |
           python3 -m unittest -v test_benchmark_data
           python3 tools/verify-results.py
-          python3 tools/benchmark-data.py --check benchmarks/2026-12-18/paired
-          python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
+          for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/{amd64,arm64}; do
+            python3 tools/benchmark-data.py --check "$host"
+            python3 tools/benchmark-charts.py --check "$host"
+          done
       - name: Check source syntax
         run: |
           for file in *.mjs *.cjs; do node --check "$file"; done

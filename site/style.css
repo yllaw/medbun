@@ -55,9 +55,17 @@ em { background: var(--peach); background-clip: text; color: transparent; font-s
 .art img { position: absolute; left: 25%; top: 17%; width: 48%; height: auto }
 .bench { background: #191923; border-block: 1px solid #2a2936; padding-block: 80px }
 h2 { font-size: clamp(2rem, 4vw, 2.95rem); line-height: 1.12; margin: 14px 0 20px }
+.bench-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 13px }
+.bench-heading h2 { margin: 0 }
 .bench .lead { max-width: 780px }
+.machine { margin-bottom: 14px; font-weight: 550; color: var(--sky) }
 .lead strong { color: var(--light); font-weight: 600 }
-fieldset { margin: 36px 0 0; padding: 0; border: none; min-inline-size: 0 }
+fieldset { margin: 0; padding: 0; border: none; min-inline-size: 0 }
+.platform { display: flex; flex-shrink: 0; gap: 4px; padding: 5px; background: var(--paper); border: 1px solid #474350; border-radius: 14px }
+.platform label { padding: 10px 19px; font: 600 .9rem/1.5 var(--mono); text-align: center; flex: 1 }
+.platform input:checked + label { background: var(--sky); color: #141625 }
+#benchmarks:has(#amd64:checked) .arm64, #benchmarks:has(#arm64:checked) .amd64 { display: none }
+.metrics { margin-top: 30px }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 label { padding: 10px 18px; font-weight: 600; font-size: .92rem; display: inline-block; color: var(--muted); cursor: pointer; border-radius: 9px }
 label:hover { color: white; background: #2d2b38 }
@@ -67,10 +75,10 @@ input:checked + label { color: #27141c; background: var(--orange) }
 .key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--orange); margin-right: 8px }
 .key span + span::before { background: var(--sky) }
 .panel { display: none }
-#throughput:checked ~ .chart #metric-0,
-#cpu:checked ~ .chart #metric-1,
-#memory:checked ~ .chart #metric-2,
-#latency:checked ~ .chart #metric-3 { display: block }
+#throughput:checked ~ .chart [id$="-metric-0"],
+#cpu:checked ~ .chart [id$="-metric-1"],
+#memory:checked ~ .chart [id$="-metric-2"],
+#latency:checked ~ .chart [id$="-metric-3"] { display: block }
 .unit, .methods, footer { font-size: .88rem; color: var(--muted) }
 .unit { padding-bottom: 20px }
 .row { display: grid; grid-template-columns: 175px 1fr; padding: 22px 0; border-top: 1px solid var(--line); align-items: center; row-gap: 5px }
@@ -87,15 +95,25 @@ h3 { font-size: 1.04rem; letter-spacing: -.015em }
 .node { color: var(--sky) }
 .node i { background: linear-gradient(95deg,#858bd8,var(--sky)) }
 .methods { margin: 23px 0 11px; max-width: 835px; line-height: 1.65 }
-.migrate { padding: 90px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5%; align-items: center }
+.methods + .methods { margin-top: 0 }
+.sources { display: flex; flex-wrap: wrap; gap: 8px 24px }
+.migrate { padding: 90px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 52px 5%; align-items: center }
 .migrate .button { margin-top: 28px }
 .terminal { position: relative; background: #0c0d14; padding: 16px 14px 16px 22px; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 21px }
 code { font: .87rem/1.6 var(--mono); overflow-wrap: anywhere }
 button { color: var(--orange); background: none; border: 0; padding: 10px; cursor: pointer; border-radius: 6px }
 button:hover { background: var(--line) }
 button svg { display: block }
-#copy-status { position: absolute; bottom: 107%; right: 3%; color: #7ee6bf; font-size: .86rem }
+.copy-status { position: absolute; bottom: 107%; right: 3%; color: #7ee6bf; font-size: .86rem }
 .install a { display: inline-block; margin-right: 20px }
+.agent { grid-column: 1 / -1; padding: 26px 30px; border-radius: 16px; background: #1d1c29; border: 1px solid var(--line); min-width: 0; scroll-margin-top: 25px }
+.agent-heading, .prompt-actions { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap }
+.agent h3 { font-size: 1.3rem; margin-bottom: 4px }
+.agent p { color: var(--muted); font-size: .96rem }
+.prompt-actions { position: relative }
+.prompt-actions button:not([hidden]) { display: flex; align-items: center; gap: 9px; border: 1px solid #715749; font: inherit; font-weight: 600; font-size: .92rem; padding: 11px 15px; border-radius: 9px }
+.agent summary { cursor: pointer; width: fit-content; color: var(--sky); margin-top: 14px; font-size: .91rem }
+.agent pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 25rem; overflow: auto; font: .85rem/1.7 var(--mono); margin: 20px 0 0; padding: 17px; background: var(--paper); border-radius: 8px }
 footer { gap: 22px; padding: 30px 0; border-top: 1px solid var(--line); flex-wrap: wrap }
 footer p { margin-right: auto }
 @media (max-width: 950px) {
@@ -118,7 +136,9 @@ footer p { margin-right: auto }
   .button { padding: 12px 15px; font-size: .93rem; gap: 9px }
   .text-link { font-size: .88rem }
   .bench, .migrate { padding-block: 53px }
-  fieldset { margin-top: 23px }
+  .bench-heading { flex-direction: column; align-items: stretch }
+  .machine { font-size: .88rem }
+  .metrics { margin-top: 23px }
   label { padding: 10px 2%; font-size: clamp(.72rem, 3.45vw, .9rem) }
   .chart { padding: 18px 15px; margin-top: 12px; border-radius: 12px }
   .key, .unit { font-size: .77rem }
@@ -128,6 +148,11 @@ footer p { margin-right: auto }
   .bar b, .row-label strong { font-size: .83rem }
   .bar i { height: 13px }
   .install a { margin-block: 4px }
+  .agent { padding: 20px 16px }
+  .agent-heading { gap: 30px }
+  .prompt-actions { gap: 12px; width: 100% }
+  .prompt-actions button:not([hidden]) { padding: 10px; font-size: .83rem }
+  .agent pre { padding: 12px; font-size: .77rem }
   footer { gap: 16px }
   footer p { width: 100% }
 }

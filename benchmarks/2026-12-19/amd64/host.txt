@@ -1,0 +1,9 @@
+Medplum 5.3.1 on Linux AMD64, GitHub-hosted ubuntu-24.04
+Medbun image ghcr.io/yllaw/medbun@sha256:c78c4be0719fe8ce7f1da1f1634e3f91ca0724aeb167fec3d139353fd396256a
+Medbun checkout 8aa1421893054023e454e7d7aa082f7797ff00cc
+Benchmark run https://github.com/yllaw/medbun/actions/runs/50438442659
+Memory 16078396 KiB
+Architecture:                            x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+Hypervisor vendor:                       KVM
