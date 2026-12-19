@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Medbun | Self-host the Medplum FHIR server on Bun</title>
-  <meta name="description" content="Run the Medplum FHIR server on Bun with a tested Docker image for Linux AMD64 and ARM64. Compare benchmarks and plan a reversible switch from Node.js.">
+  <meta name="description" content="Medplum FHIR server on Bun. Swap one Docker image and keep your app, SDKs, and database. Compare benchmarks on AMD64 and ARM64.">
   <link rel="canonical" href="https://medbun.org/">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="https://medbun.org/apple-touch-icon.png">
@@ -13,7 +13,7 @@
   <meta property="og:site_name" content="Medbun">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Medbun · Self-host Medplum on Bun">
-  <meta property="og:description" content="Swap one Docker image and keep your app, SDKs, and database. Compare FHIR benchmarks on AMD64 and ARM64.">
+  <meta property="og:description" content="Medplum FHIR server on Bun. Swap one Docker image and keep your app, SDKs, and database. Compare benchmarks on AMD64 and ARM64.">
   <meta property="og:url" content="https://medbun.org/">
   <meta property="og:image" content="https://medbun.org/medbun-share.png">
   <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
   <meta property="og:image:alt" content="A smiling bun on a heartbeat trace above the Medbun wordmark and the tagline “Self-host Medplum on Bun.”">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Medbun · Self-host Medplum on Bun">
-  <meta name="twitter:description" content="Swap one Docker image and keep your app, SDKs, and database. Compare FHIR benchmarks on AMD64 and ARM64.">
+  <meta name="twitter:description" content="Medplum FHIR server on Bun. Swap one Docker image and keep your app, SDKs, and database. Compare benchmarks on AMD64 and ARM64.">
   <meta name="twitter:image" content="https://medbun.org/medbun-share.png">
   <meta name="twitter:image:alt" content="A smiling bun on a heartbeat trace above the Medbun wordmark and the tagline “Self-host Medplum on Bun.”">
   <script type="application/ld+json">
@@ -32,7 +32,7 @@
       "name": "Medbun",
       "url": "https://medbun.org/",
       "image": "https://medbun.org/medbun-share.png",
-      "description": "Build and run the Medplum FHIR server with Bun.",
+      "description": "Medplum FHIR server on Bun. Swap one Docker image and keep your app, SDKs, and database. Compare benchmarks on AMD64 and ARM64.",
       "codeRepository": "https://github.com/yllaw/medbun",
       "license": "https://www.apache.org/licenses/LICENSE-2.0",
       "runtimePlatform": "Bun"
@@ -136,7 +136,7 @@
             @@PANELS@@
           </div>
         </fieldset>
-        <p class="methods">Each VM completed 75,000 validated requests across five paired trials with 16 clients, 2 GiB per server and telemetry off. Bars show medians on the same scale across hosts. “Too close” means the ranges overlap. Memory was sampled after each batch.</p>
+        <p class="methods">These results use the original Bun image before AOT compilation. Each VM completed 75,000 validated requests across five paired trials with 16 clients, 2 GiB per server and telemetry off. Bars show medians on the same scale across hosts. “Too close” means the ranges overlap. Memory was sampled after each batch.</p>
         <p class="methods">Compare Bun with Node.js on each VM. Processor models and background load differed between the two VMs.</p>
         <div class="sources">
           <a class="text-link amd64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19/amd64/results.md">AMD64 results and ranges ↗</a>
@@ -154,7 +154,7 @@
       </div>
       <div class="install">
         <div class="terminal">
-          <code id="pull">docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0</code>
+          <code id="pull">docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-aot</code>
           <button data-copy="pull" hidden aria-label="Copy Docker command" title="Copy Docker command">
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v8q0 2 2 2"/></svg>
           </button>

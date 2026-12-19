@@ -51,7 +51,7 @@ Compare `MEDPLUM_IMAGE` and `MEDPLUM_COMMIT` with the official image digest and 
 For a [published release](https://github.com/yllaw/medbun/pkgs/container/medbun), pull the matching tag on your staging engine. The example uses Medplum 5.3.1. Compare the printed base image and revision with the pins above. Stop if they differ. Record the digest for repeat deployments.
 
 ```sh
-export MEDBUN_IMAGE=ghcr.io/yllaw/medbun:5.3.1-bun1.5.0
+export MEDBUN_IMAGE=ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-aot
 docker pull "$MEDBUN_IMAGE"
 docker image inspect "$MEDBUN_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.base.name"}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
 ```

@@ -59,7 +59,7 @@ All **150,000 synthetic requests** passed validation. Each GitHub-hosted VM ran 
 Pull a [tested Linux image](https://github.com/yllaw/medbun/pkgs/container/medbun) for AMD64 or ARM64. Match the Medplum version you already run.
 
 ```sh
-docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0
+docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-aot
 ```
 
 To build from source, use Docker BuildKit and Bun 1.5.0. The Medplum dependencies stay inside Docker.
