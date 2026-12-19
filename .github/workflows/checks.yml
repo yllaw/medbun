@@ -19,11 +19,15 @@ jobs:
       - name: Verify the migration override
         run: python3 -m unittest -v test_migration
       - name: Verify published measurements
-        run: python3 tools/verify-results.py
+        run: |
+          python3 -m unittest -v test_benchmark_data
+          python3 tools/verify-results.py
+          python3 tools/benchmark-data.py --check benchmarks/2026-12-18/paired
+          python3 tools/benchmark-charts.py --check benchmarks/2026-12-18/paired
       - name: Check source syntax
         run: |
           for file in *.mjs *.cjs; do node --check "$file"; done
-          python3 -m py_compile *.py tools/verify-results.py
+          python3 -m py_compile *.py tools/*.py
       - name: Keep the PostgreSQL health check independent of snapshot locks
         run: |
           python3 - <<'PY'

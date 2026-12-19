@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 264" width="1200" height="264" role="img" aria-labelledby="title desc">
+  <title id="title">medbun</title>
+  <desc id="desc">Medplum's FHIR server on Bun. A golden bread roll with a plus-shaped score sits beside the wordmark and a pulse trace.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".6">
+      <stop stop-color="#211b2a"/><stop offset=".55" stop-color="#14151f"/><stop offset="1" stop-color="#1f1a2d"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ff955d" stop-opacity=".24"/><stop offset="1" stop-color="#ff6988" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sunrise" x2="1" y2=".55">
+      <stop stop-color="#ffdc96"/><stop offset=".58" stop-color="#ffac77"/><stop offset="1" stop-color="#ff8c8e"/>
+    </linearGradient>
+    <linearGradient id="signal">
+      <stop stop-color="#ff8f92" stop-opacity="0"/><stop offset=".3" stop-color="#ff9384"/>
+      <stop offset=".63" stop-color="#ffd494"/><stop offset="1" stop-color="#ff9873" stop-opacity=".3"/>
+    </linearGradient>
+    <radialGradient id="loaf" cx=".36" cy=".16" r=".87">
+      <stop stop-color="#ffe9b5"/><stop offset=".54" stop-color="#ffbe6e"/>
+      <stop offset=".86" stop-color="#f38b4e"/><stop offset="1" stop-color="#bd593d"/>
+    </radialGradient>
+    <linearGradient id="score" x2="0" y2="1">
+      <stop stop-color="#fffce2"/><stop offset="1" stop-color="#ffe29d"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#c1abcd" stroke-opacity=".11"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1200" height="264" rx="24"/></clipPath>
+    <path id="wave" d="M881 132h47q10 0 15-8l9-14q5-8 10 1l16 32q6 12 11-2l27-86q4-10 7 2l24 138q3 14 8 0l16-56q2-7 12-7h40q8 0 13-7l10-14q4-5 9 1l11 14q5 6 14 6h30"/>
+    <path id="spark" d="M0-13Q1-1 11 0Q1 1 0 13Q-1 1-11 0Q-1-1 0-13"/>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="264" fill="url(#night)"/>
+    <rect width="1200" height="264" fill="url(#grid)"/>
+    <ellipse cx="147" cy="119" rx="310" ry="241" fill="url(#glow)"/>
+    <ellipse cx="1049" cy="136" rx="186" ry="156" fill="url(#glow)" opacity=".4"/>
+    <g stroke="url(#signal)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#wave" stroke-width="30" opacity=".035"/>
+      <use href="#wave" stroke-width="14" opacity=".09"/>
+      <use href="#wave" stroke-width="4"/>
+    </g>
+    <circle cx="1108" cy="132" r="14" fill="#ffc483" opacity=".17"/>
+    <circle cx="1108" cy="132" r="6" fill="#ffe2a9"/>
+    <g transform="translate(156 130) rotate(-9)">
+      <ellipse cy="89" rx="89" ry="12" fill="#0c091a" opacity=".36"/>
+      <path d="M-99 15C-96-43-56-82 0-82S96-43 99 15C102 61 67 85 0 85S-102 61-99 15Z" fill="url(#loaf)" stroke="#ffa576" stroke-width="3"/>
+      <path d="M-91 30C-85 71-29 76 9 75Q69 74 86 46C46 73-65 62-91 30" fill="#ffc577" opacity=".65"/>
+      <path d="M-84-16Q-67-61-18-71" stroke="#fff1c8" stroke-width="6" stroke-linecap="round" fill="none" opacity=".74"/>
+      <g transform="translate(1 -40) rotate(4)">
+        <path d="M-12-27Q-1-31 12-27L13-11L37-10Q43-2 38 8L14 10L14 28Q0 34-14 28L-14 10L-38 8Q-43-2-37-10L-13-11Z" fill="#ce6931" opacity=".82"/>
+        <path d="M-10-23Q-1-27 10-23L11-8L34-7Q39 0 35 7L11 8L11 25Q0 29-11 25L-11 8L-35 7Q-39 0-34-7L-11-8Z" fill="url(#score)"/>
+      </g>
+      <g fill="#ff6968" opacity=".62"><ellipse cx="-55" cy="30" rx="14" ry="7"/><ellipse cx="55" cy="30" rx="14" ry="7"/></g>
+      <g fill="#38202c"><ellipse cx="-38" cy="14" rx="7" ry="10"/><ellipse cx="38" cy="14" rx="7" ry="10"/></g>
+      <g fill="#fff6df"><circle cx="-40" cy="11" r="2.5"/><circle cx="36" cy="11" r="2.5"/></g>
+      <path d="M-11 28Q0 42 11 28" fill="none" stroke="#492232" stroke-width="5.5" stroke-linecap="round"/>
+    </g>
+    <g fill="#ffdb96">
+      <use href="#spark" transform="translate(59 71) scale(1.25)"/>
+      <use href="#spark" transform="translate(249 49) scale(.8)"/>
+      <use href="#spark" transform="translate(263 190)"/>
+      <circle cx="76" cy="51" r="3"/><circle cx="267" cy="64" r="3"/>
+    </g>
+    <g transform="translate(318 52) scale(.82)" fill="none" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke="#fff7ed">
+        <path d="M0 105V37M0 69C0 23 61 22 61 65V105M61 69C61 23 122 22 122 65V105"/>
+        <path transform="translate(5 0)" d="M218 96C189 122 149 102 149 71C149 21 223 18 223 68H150"/>
+        <path transform="translate(11 0)" d="M324 0V105M324 70a38 38 0 1 1-76 0a38 38 0 1 1 76 0"/>
+      </g>
+      <path transform="translate(12 0)" d="M357 0V105M357 70a38 38 0 1 0 76 0a38 38 0 1 0-76 0M466 36V75C466 120 536 120 536 71M536 36V105M570 105V36M570 72C570 23 640 18 640 65V105" stroke="url(#sunrise)"/>
+    </g>
+    <text x="310" y="206" font-family="Arial, Helvetica, sans-serif" font-size="34" letter-spacing=".35" fill="#ded6e7">Medplum’s FHIR server on Bun</text>
+  </g>
+</svg>
