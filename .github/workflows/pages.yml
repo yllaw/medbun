@@ -1,16 +1,22 @@
 name: Website
 on:
   pull_request:
-  push:
-    branches: [main]
-    paths:
+    paths: &website
       - 'site/**'
       - 'benchmarks/**'
-      - 'tools/benchmark-*.py'
-      - 'summarize.py'
-      - 'build_site.py'
-      - 'test_build_site.py'
+      - 'tools/**'
+      - 'summarize.ts'
+      - 'build_site.ts'
+      - 'build_site.test.ts'
+      - 'benchmark_data.test.ts'
+      - 'package.json'
+      - 'tsconfig.json'
+      - 'bun.lock'
+      - '.github/actions/bun/**'
       - '.github/workflows/pages.yml'
+  push:
+    branches: [main]
+    paths: *website
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,15 +28,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - uses: ./.github/actions/bun
       - name: Verify the reviewed measurements and build the public files
         run: |
-          for host in benchmarks/2026-12-19/{amd64,arm64}; do
-            python3 tools/benchmark-data.py --check "$host"
-            python3 tools/benchmark-charts.py --check "$host"
+          bun check site tools build_site.ts build_site.test.ts benchmark_data.test.ts summarize.ts
+          bun lint site tools build_site.ts build_site.test.ts benchmark_data.test.ts summarize.ts
+          bun test --aot build_site.test.ts benchmark_data.test.ts
+          bun tools/verify-results.ts
+          for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/{amd64,arm64}; do
+            bun tools/benchmark-data.ts --check "$host"
+            bun tools/benchmark-charts.ts --check "$host"
           done
-          python3 -m unittest -v test_build_site
-          node --check site/controls.js
-          python3 build_site.py public
+          bun build_site.ts public
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         if: github.ref == 'refs/heads/main'
         with:

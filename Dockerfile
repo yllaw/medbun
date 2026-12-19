@@ -19,7 +19,20 @@ RUN --network=none cmp package.json /tmp/release.json && \
     bun build src/index.ts src/otel/instrumentation.ts --root=src --outdir=dist \
     --target=bun --format=esm --packages=external --sourcemap=linked
 
-FROM upstream
+RUN --network=none bun build dist/index.js --compile --aot --no-compile-runtime --packages=external \
+    --aot-allow-code-from-disk --compile-inspector \
+    --compile-exec-argv="--preload ./packages/server/dist/otel/instrumentation.js --preload ./medbun-preload.ts" \
+    --outfile medbun.aot
+
+FROM ${BUN_IMAGE} AS runtime-files
+RUN --network=none --mount=from=upstream,target=/upstream \
+    cp -a /upstream/. /runtime && \
+    rm /runtime/usr/bin/node && rm -rf /runtime/usr/src/medplum/packages/server/dist
+
+FROM scratch
+COPY --from=runtime-files /runtime/ /
+ENV NODE_ENV=production
+EXPOSE 5000 8103
 ARG MEDPLUM_COMMIT
 ARG MEDPLUM_IMAGE
 ARG BUN_IMAGE
@@ -33,7 +46,8 @@ COPY third-party/medplum-NOTICE.txt ./licenses/medbun/third-party/
 COPY --from=build /src/LICENSE.txt /src/NOTICE ./licenses/medplum/
 COPY --from=build --chmod=644 /src/bun-LICENSE.md ./licenses/
 COPY --from=build /usr/local/bin/bun /usr/local/bin/bun
-COPY --from=build /src/packages/server/dist/ ./packages/server/dist/
-COPY preload.cjs ./medbun-preload.cjs
+COPY --from=build /src/packages/server/dist/otel/ ./packages/server/dist/otel/
+COPY --from=build /src/packages/server/medbun.aot ./medbun.aot
+COPY preload.ts ./medbun-preload.ts
 USER 1000
-ENTRYPOINT ["bun", "--preload", "./packages/server/dist/otel/instrumentation.js", "--preload", "./medbun-preload.cjs", "packages/server/dist/index.js"]
+ENTRYPOINT ["bun", "--aot-program-file", "./medbun.aot"]

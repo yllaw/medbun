@@ -35,40 +35,35 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - uses: ./.github/actions/bun
       - name: Pull the published image and verify the comparison uses the same pins
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
-          python3 release.py sync --version "$VERSION"
+          bun release.ts sync --version "$VERSION"
           ref="ghcr.io/yllaw/medbun@$DIGEST"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker pull "$ref"
           docker logout ghcr.io
           test "$(dpkg --print-architecture)" = "$ARCH"
           test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$ref")" = "linux/$ARCH"
-          docker tag "$ref" "$(python3 release.py image)"
+          docker tag "$ref" "$(bun release.ts image)"
           docker inspect -f '{{json .Config.Labels}}' "$ref" > labels.json
-          python3 - <<'PY'
-          import json, release
-          labels = json.loads(open('labels.json').read())
-          assert labels['org.opencontainers.image.base.name'] == release.NODE_IMAGE
-          assert labels['org.opencontainers.image.revision'] == release.PINNED['MEDPLUM_COMMIT']
-          assert labels['io.medbun.bun'] == release.PINNED['BUN_IMAGE']
-          PY
+          bun release.ts verify-labels labels.json
       - name: Seed a disposable database
         run: |
-          python3 prototype.py native
+          bun prototype.ts native
           docker compose up -d --wait postgres redis
-          python3 prototype.py start bun 2
-          python3 prototype.py seed
+          bun prototype.ts start bun 2
+          bun prototype.ts seed
       - name: Run five pairs of trials on the same runner
-        run: python3 experiment.py measure
+        run: bun experiment.ts measure
       - name: Export validated counters and charts for review
         run: |
-          python3 tools/benchmark-data.py artifacts comparison
-          python3 tools/benchmark-charts.py comparison
+          bun tools/benchmark-data.ts artifacts comparison
+          bun tools/benchmark-charts.ts comparison
           cp Dockerfile comparison/
           {
             echo "Medplum $VERSION on Linux ${ARCH^^}, GitHub-hosted $RUNNER_LABEL"
@@ -88,4 +83,4 @@ jobs:
           overwrite: true
       - name: Stop the test containers
         if: always()
-        run: python3 prototype.py stop
+        run: bun prototype.ts stop

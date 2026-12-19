@@ -1,6 +1,6 @@
 # Test the two server images
 
-Use Docker with BuildKit, Compose v2 or later, and Python 3.10 or later. The benchmark controller requires a local Unix Docker socket, as provided by Docker Desktop on macOS and a local Linux Docker engine. Windows and remote Docker contexts are not supported by the resource collector.
+Use Docker with BuildKit, Compose v2 or later, and Bun 1.5.0. The benchmark controller requires a local Unix Docker socket, as provided by Docker Desktop on macOS and a local Linux Docker engine. Windows and remote Docker contexts are not supported by the resource collector.
 
 Use native Linux AMD64 or ARM64 containers. Allow at least 4 GiB of available Docker memory for this project, plus memory for your other services.
 
@@ -9,11 +9,11 @@ Use native Linux AMD64 or ARM64 containers. Allow at least 4 GiB of available Do
 Use a disposable Docker environment and a fresh checkout for each release. The experiment reuses fixed container names, a database volume, and local files. Starting a new version can migrate an existing database. Never point these commands at a deployment. Run them from the repository root.
 
 ```sh
-python3 release.py build
-python3 prototype.py native
+bun release.ts build
+bun prototype.ts native
 docker compose up -d --wait postgres redis
-python3 prototype.py start bun 2
-python3 prototype.py seed
+bun prototype.ts start bun 2
+bun prototype.ts seed
 ```
 
 The build checks Bun's version and matches the Medplum version and Git revision against the source pins. The native probe checks bcrypt on both images. Initial startup runs Medplum's schema migrations and definition seed. Allow several minutes. The seed command then creates 500 synthetic Patients, 10,000 Observations, and a trusted VM Bot. It prints `seedComplete`, stops the server, and snapshots the database. Repeating a completed seed command leaves the snapshot unchanged.
@@ -25,11 +25,11 @@ This project uses its own `medbun` container names, internal Docker network and 
 The smoke checks write data. Start with a fresh snapshot. To repeat a run, restore it first. `restore` drops and recreates the synthetic database and clears the dedicated Redis instance. It discards changes made after the snapshot. Snapshot and restore use PostgreSQL 16's [`FILE_COPY` strategy](https://www.postgresql.org/docs/16/sql-createdatabase.html) with the server stopped. These test snapshots do not include binary storage.
 
 ```sh
-python3 prototype.py start bun 2
-python3 prototype.py smoke bun
-python3 prototype.py restore
-python3 prototype.py start node 2
-python3 prototype.py smoke node
+bun prototype.ts start bun 2
+bun prototype.ts smoke bun
+bun prototype.ts restore
+bun prototype.ts start node 2
+bun prototype.ts smoke node
 ```
 
 Each smoke run must print nine passing checks. The `2` gives startup and compatibility checks two CPUs. The paired benchmark uses 0.5 CPU and the instrumented tests use one CPU.
@@ -41,21 +41,21 @@ Both images use their default entry points. The controller checks the executable
 The following commands restore the synthetic snapshot repeatedly. Run one experiment at a time. Two controllers would share the same database and container names. Use a quiet machine and record competing work before interpreting performance.
 
 ```sh
-python3 experiment.py pilot
-python3 experiment.py profile
-python3 experiment.py measure
-python3 summarize.py
+bun experiment.ts pilot
+bun experiment.ts profile
+bun experiment.ts measure
+bun summarize.ts
 ```
 
 `measure` runs five pairs and alternates which runtime starts each pair. It restores the database before each trial and writes fresh results under the ignored `artifacts/` directory. The profiler and pilot results are excluded from the measured summary.
 
 ## Generate comparison graphics
 
-Use the same images for `prototype.py native` and `experiment.py measure`. Keep one release per checkout. Choose a new output directory.
+Use the same images for `prototype.ts native` and `experiment.ts measure`. Keep one release per checkout. Choose a new output directory.
 
 ```sh
-python3 tools/benchmark-data.py artifacts artifacts/comparison
-python3 tools/benchmark-charts.py artifacts/comparison
+bun tools/benchmark-data.ts artifacts artifacts/comparison
+bun tools/benchmark-charts.ts artifacts/comparison
 ```
 
 Open `artifacts/comparison/comparison.svg` and `artifacts/comparison/results.md`. The exporter checks every measured response, timing summary, health result, and server exit. It keeps the per-run counters needed to reproduce the chart. Review the [contribution guidelines](../CONTRIBUTING.md) before sharing a run.
@@ -64,10 +64,10 @@ Verify both [cloud comparisons](../benchmarks/2026-12-19/REPORT.md), the [local 
 
 ```sh
 for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/amd64 benchmarks/2026-12-19/arm64; do
-  python3 tools/benchmark-data.py --check "$host"
-  python3 tools/benchmark-charts.py --check "$host"
+  bun tools/benchmark-data.ts --check "$host"
+  bun tools/benchmark-charts.ts --check "$host"
 done
-python3 tools/verify-results.py
+bun tools/verify-results.ts
 ```
 
 ## Review a release benchmark
@@ -77,8 +77,8 @@ After publication, [Benchmarks](https://github.com/yllaw/medbun/actions/workflow
 Download both architecture artifacts within 30 days and extract each into its own directory. Check `host.txt`, the resolved Dockerfile, the run ranges and the workload counts. Replay the sanitized counters and verify the chart in each directory with the commands below.
 
 ```sh
-python3 tools/benchmark-data.py --check path/to/comparison
-python3 tools/benchmark-charts.py --check path/to/comparison
+bun tools/benchmark-data.ts --check path/to/comparison
+bun tools/benchmark-charts.ts --check path/to/comparison
 ```
 
 Shared runners vary. Review all workloads, including regressions and overlapping ranges. Keep each host and version in its own dated comparison. To update the README, submit the results, chart, measurement conditions and updated verification paths in a pull request. A failed benchmark leaves the tested image available.
@@ -88,8 +88,8 @@ Shared runners vary. Review all workloads, including regressions and overlapping
 The first command restores the synthetic snapshot for each runtime. The second runs a manual span under the image's preload chain, calls the local receiver using a named `node:http` import and checks the outgoing trace header and both exported spans.
 
 ```sh
-python3 telemetry.py
-python3 telemetry-canary.py
+bun telemetry.ts
+bun telemetry-canary.ts
 ```
 
 The local receiver stays on the internal network. It forwards nothing. Inspect `artifacts/node-telemetry.json`, `artifacts/bun-telemetry.json` and the two canary files. The test supplies a random W3C trace parent on an authenticated search. It checks the HTTP route, Express middleware and PostgreSQL and Redis child spans in that trace. It allows 75 seconds for the first metrics export and requires data points for HTTP requests, FHIR reads, searches and Bot executions.
@@ -99,7 +99,7 @@ The local receiver stays on the internal network. It forwards nothing. Inspect `
 After seeding, run both runtimes in sequence. Allow about 21 minutes.
 
 ```sh
-python3 telemetry.py --soak-seconds 600 --clients 4
+bun telemetry.ts --soak-seconds 600 --clients 4
 ```
 
 Add `--runtime bun` or `--runtime node` to run just one. The controller accepts 60 to 3,600 seconds and 1 to 16 clients. Each client waits for the response and starts at most five requests per second. Every 20 operations include 12 Patient reads, five ordered Observation searches, two VM Bot calls and a transaction creating three Observations. Searches use a separate group of Patients from writes.
@@ -108,12 +108,12 @@ The run fails on a request or validation error, an empty minute, missing workloa
 
 Look in `artifacts/soak-bun.json` and `artifacts/soak-node.json` for per-minute and per-workload results. The matching `-resources.json` files sample container working sets and CPU counters about every 30 seconds. Check `-telemetry.json` for decoded exports and `-exit.json` for shutdown. Later runs replace these files. Keep the raw artifacts local.
 
-CI runs 65 seconds per runtime on pushes, pull requests and release candidates on both architectures. A manual [Checks](../.github/workflows/checks.yml) run tests the latest stable tag for 600 seconds per runtime. These checks exercise reliability at a bounded rate. Use a separate capacity test for deployment sizing.
+CI runs 65 seconds per runtime on both architectures for runtime pull requests, changes to the runtime on `main`, and release candidates. Website changes use a separate workflow. Documentation-only edits skip both. A manual [Checks](../.github/workflows/checks.yml) run tests the latest stable tag for 600 seconds per runtime. These checks exercise reliability at a bounded rate. Use a separate capacity test for deployment sizing.
 
 ## Stop
 
 ```sh
-python3 prototype.py stop
+bun prototype.ts stop
 ```
 
 The command stops this project's containers and retains its database volume, generated binary files and evidence. A later session starts with `docker compose up -d --wait postgres redis`.

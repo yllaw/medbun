@@ -1,4 +1,4 @@
 services:
   medplum-server:
-    image: ${MEDBUN_IMAGE:?Set MEDBUN_IMAGE to the tag printed by python3 release.py image}
+    image: ${MEDBUN_IMAGE:?Set MEDBUN_IMAGE to the tag printed by bun release.ts image}
     pull_policy: never

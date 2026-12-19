@@ -19,6 +19,8 @@ Follow the guide or paste the migration prompt into your coding agent. Match you
 
 ## Benchmarks
 
+These reviewed measurements use the original Bun 1.5.0 image, before ahead-of-time compilation. They do not measure the AOT build.
+
 On half a CPU, Medbun served **1.58× as many Patient reads per second on AMD64** and **1.52× on ARM64** as the official Node.js image. It used 37% less CPU time per read on AMD64 and 34% less on ARM64. The sampled working set after reads was 45% smaller on AMD64 and 41% smaller on ARM64.
 
 **Explore the interactive charts** · [AMD64](https://medbun.org/?arch=amd64#benchmarks) · [ARM64](https://medbun.org/?arch=arm64#benchmarks)
@@ -60,13 +62,13 @@ Pull a [tested Linux image](https://github.com/yllaw/medbun/pkgs/container/medbu
 docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0
 ```
 
-To build from source, use Docker BuildKit and Python 3.10 or later. Bun and the server dependencies stay inside Docker.
+To build from source, use Docker BuildKit and Bun 1.5.0. The Medplum dependencies stay inside Docker.
 
 ```sh
 git clone https://github.com/yllaw/medbun.git
 cd medbun
-python3 release.py build
-python3 release.py image
+bun release.ts build
+bun release.ts image
 ```
 
 - **Already running Medplum?** Follow the [switch and rollback guide](docs/migration.md). The [Compose override](examples/compose.medbun.yaml) uses the tag printed above. Check that your binary storage survives a container replacement first.
@@ -74,11 +76,11 @@ python3 release.py image
 
 ## What stays upstream
 
-The [Dockerfile](Dockerfile) pins a Medplum source revision, its archive checksum, the matching official image, and Bun. Bun compiles the server and telemetry entry points. The final image keeps Medplum's production dependencies, native modules, and non-root user. The application code, access policies, migrations, and workers come from Medplum.
+The [Dockerfile](Dockerfile) pins a Medplum source revision, its archive checksum, the matching official image, and Bun. Bun 1.5 compiles the server ahead of time. The AOT image keeps Medplum's production dependencies, native modules, and non-root user and omits the Node executable. The application code, access policies, migrations, and workers come from Medplum.
 
 | What we tested | Result on Medplum 5.3.1 |
 | --- | --- |
-| Application behavior | Both images passed [nine checks](smoke.mjs), including OAuth, project isolation, transaction rollback, Bots, and subscriptions. |
+| Application behavior | Both images passed [nine checks](smoke.ts), including OAuth, project isolation, transaction rollback, Bots, and subscriptions. |
 | Sustained traffic | Each image completed 11,849 validated requests in ten minutes with tracing and metrics enabled. |
 | Runtime rollback | The official Node.js server read all 525 new Observations written by Bun and executed the stored Bot after PostgreSQL restarted. |
 
@@ -91,12 +93,12 @@ Medbun tracks stable Medplum releases until Medplum supports Bun directly. [GitH
 Each publication starts a [separate benchmark](.github/workflows/benchmarks.yml). We [review the measurements](docs/run.md#review-a-release-benchmark) before updating the chart. To try a newer release from source, resolve the pins locally.
 
 ```sh
-python3 release.py sync
+bun release.ts sync
 git diff -- Dockerfile
-python3 release.py build
+bun release.ts build
 ```
 
-Use `python3 release.py sync --version X.Y.Z` to target your Medplum version. Review the new pins and [run compatibility checks](docs/run.md) before switching.
+Use `bun release.ts sync --version X.Y.Z` to target your Medplum version. Review the new pins and [run compatibility checks](docs/run.md) before switching.
 
 **Star Medbun** to find it again when you upgrade Medplum. [Share your benchmark](CONTRIBUTING.md) to help other self-hosters compare hardware and workloads.
 
