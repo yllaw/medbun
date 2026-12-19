@@ -33,23 +33,33 @@ docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMA
 
 In your staging file, pin the server's `image:` to the printed `medplum/medplum-server@sha256:…` reference. Save the original deployment settings. Keep the image locally for rollback. If you cannot identify or restore this exact image, stop here.
 
-## 2. Build the same Medplum release
+## 2. Match the Medplum release
 
 Install Git, Python 3.10 or later, and Docker with BuildKit and Compose v2 or later. Clone Medbun beside your staging stack, or set `MEDBUN_DIR` to an existing checkout.
 
 ```sh
 git clone https://github.com/yllaw/medbun.git ../medbun
 MEDBUN_DIR=$(cd ../medbun && pwd)
+OVERRIDE="$MEDBUN_DIR/examples/compose.medbun.yaml"
 head -n 3 "$MEDBUN_DIR/Dockerfile"
 ```
 
 Compare `MEDPLUM_IMAGE` and `MEDPLUM_COMMIT` with the official image digest and the health check revision. **Keep the Medplum release and revision identical.** If your deployment uses another stable release, run `python3 "$MEDBUN_DIR/release.py" sync --version X.Y.Z` with that version. Review the new pins and [test that release separately](run.md). Stop if the pins still differ. Schedule any Medplum upgrade separately.
 
+For a [published release](https://github.com/yllaw/medbun/pkgs/container/medbun), pull the matching tag on your staging engine. The example uses Medplum 5.3.1. Compare the printed base image and revision with the pins above. Stop if they differ. Record the digest for repeat deployments.
+
+```sh
+export MEDBUN_IMAGE=ghcr.io/yllaw/medbun:5.3.1-bun1.5.0
+docker pull "$MEDBUN_IMAGE"
+docker image inspect "$MEDBUN_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.base.name"}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
+```
+
+You can also build from the verified pins on the staging engine.
+
 ```sh
 python3 "$MEDBUN_DIR/release.py" build
 MEDBUN_IMAGE=$(python3 "$MEDBUN_DIR/release.py" image)
 export MEDBUN_IMAGE
-OVERRIDE="$MEDBUN_DIR/examples/compose.medbun.yaml"
 ```
 
 The build prints the Medplum version, revision, and Bun version. Compare them with the expected pins. Build on the Docker engine that runs your staging stack.

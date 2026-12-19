@@ -10,7 +10,9 @@ ARG MEDPLUM_SHA256
 WORKDIR /src
 ADD --checksum=sha256:${MEDPLUM_SHA256} https://codeload.github.com/medplum/medplum/tar.gz/${MEDPLUM_COMMIT} /tmp/medplum.tar.gz
 RUN tar -xzf /tmp/medplum.tar.gz --strip-components=1 --wildcards \
+    "medplum-${MEDPLUM_COMMIT}/LICENSE.txt" "medplum-${MEDPLUM_COMMIT}/NOTICE" \
     '*/tsconfig.json' '*/packages/server/package.json' '*/packages/server/src'
+ADD --checksum=sha256:16f24303cf09bbea532339982d76693e126fc8baa86238279419fa86926eb1ff https://raw.githubusercontent.com/oven-sh/bun/bun-v1.5.0/LICENSE.md /src/bun-LICENSE.md
 COPY --from=upstream /usr/src/medplum/packages/server/package.json /tmp/release.json
 WORKDIR /src/packages/server
 RUN --network=none cmp package.json /tmp/release.json && \
@@ -19,8 +21,17 @@ RUN --network=none cmp package.json /tmp/release.json && \
 
 FROM upstream
 ARG MEDPLUM_COMMIT
-LABEL org.opencontainers.image.revision=${MEDPLUM_COMMIT}
+ARG MEDPLUM_IMAGE
+ARG BUN_IMAGE
+LABEL org.opencontainers.image.source="https://github.com/yllaw/medbun" \
+      org.opencontainers.image.revision=${MEDPLUM_COMMIT} \
+      org.opencontainers.image.base.name=${MEDPLUM_IMAGE} \
+      io.medbun.bun=${BUN_IMAGE}
 WORKDIR /usr/src/medplum
+COPY LICENSE NOTICE ./licenses/medbun/
+COPY third-party/medplum-NOTICE.txt ./licenses/medbun/third-party/
+COPY --from=build /src/LICENSE.txt /src/NOTICE ./licenses/medplum/
+COPY --from=build --chmod=644 /src/bun-LICENSE.md ./licenses/
 COPY --from=build /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=build /src/packages/server/dist/ ./packages/server/dist/
 COPY preload.cjs ./medbun-preload.cjs

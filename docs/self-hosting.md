@@ -87,4 +87,8 @@ The repository's [Compose file](../compose.yaml) starts only test dependencies. 
 
 Medbun follows stable tagged server releases. It downloads upstream source at build time and keeps no editable application fork. A tag without a corresponding published server image cannot advance the pins. The [release tool](../release.py) leaves the previous pins in place if it cannot resolve the release. Review the upstream changes and the [compatibility results](run.md) before promotion. If upstream changes its build or entry points, update the packaging and repeat qualification.
 
+The [release workflow](../.github/workflows/release.yml) checks published stable Medplum releases from 5.3.1 onward each hour. It selects the newest missing version first and catches up one per run. To target one version, run Release on `main` with a version such as `5.3.1`. A failed build or test leaves that version eligible for another run. The resolved Dockerfile travels with the run as the `pins` artifact. The checked-in Dockerfile stays at the reviewed baseline.
+
+Use the combined `ghcr.io/yllaw/medbun:<Medplum version>-bun<Bun version>` tag. The `-amd64` and `-arm64` tags are inputs to the combined image. Record its index digest from the run summary and pin it as `ghcr.io/yllaw/medbun@sha256:…` for repeatable deployments. Run your own staging checks before switching live traffic.
+
 Once Medplum ships a supported Bun server, compare that image against the same checks and retire this packaging layer.
