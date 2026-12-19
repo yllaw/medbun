@@ -11,21 +11,46 @@ The local Linux ARM64 comparison used [Medplum 5.3.1](https://github.com/medplum
 | Startup | Both servers migrated an empty database and reported healthy PostgreSQL and Redis connections. Bun also restarted with the upstream `env` configuration argument. Both images passed native bcrypt hashing and verification. |
 | Application behavior | Both passed all nine [smoke checks](../smoke.mjs) on the same restored fixture. The checks cover OAuth, denial of anonymous access, invalid FHIR, ordered search, transaction persistence and rollback, local Bot execution, queued subscription delivery, and project isolation. |
 | Runtime rollback | After Bun stopped, the same-release official Node image read the same 23 Observation IDs for a test Patient, including three new writes, and executed the stored Bot. Both processes exited with status zero. The test kept the database and local binary directory in place. |
-| Automatic tracing | Each runtime completed 30 reads, 30 searches, 30 transactions, and 30 Bot calls with zero validation failures. Both exported HTTP, PostgreSQL, and Redis spans. Only Node exported Express spans. Bun's HTTP spans lacked the route names seen on Node. |
-| Export controls | Each manual canary delivered one span. The clients also logged export retries. Neither short workload produced a metrics request. Metrics parity remains unverified. |
+| Automatic tracing | Both runtimes propagated the supplied W3C trace context through a named FHIR HTTP route, Express middleware, a PostgreSQL query and Redis operations. Both exported 22 spans for the search probe. |
+| Export controls | The manual trace canary exported one span on each runtime. Both servers exported data points for HTTP request duration, FHIR reads and searches, and Bot execution time. |
 
-The [local collector](../otel-collector.mjs) counted spans by instrumentation library. These counts show coverage in one run. They do not establish complete trace continuity or performance.
+### Sustained traffic
 
-| Instrumentation | Node spans | Bun spans |
+Both images ran for ten minutes with tracing and metrics enabled. Four closed-loop clients started at most 20 requests per second in total per runtime. Each stack used an independent copy of the same synthetic fixture with 500 Patients and 10,000 Observations. The servers each had one CPU and 2 GiB of memory.
+
+| Measure | Bun 1.5.0 | Node 24.22.1 |
 | --- | ---: | ---: |
-| HTTP | 124 | 124 |
-| Express | 924 | 0 |
-| PostgreSQL | 936 | 938 |
-| Redis | 1,920 | 1,923 |
+| Validated requests | 11,849 | 11,849 |
+| Failed requests | 0 | 0 |
+| Patient reads / Observation searches | 7,109 / 2,963 | 7,109 / 2,963 |
+| VM Bot executions / transactions | 1,185 / 592 | 1,185 / 592 |
+| New Observations confirmed by SQL | 1,776 | 1,776 |
+| HTTP / Express spans | 11,855 / 84,760 | 11,855 / 84,760 |
+| Metric exports / distinct metric names | 10 / 65 | 10 / 68 |
+| Server working set at one minute / last sample, MiB | 320.1 / 308.7 | 557.9 / 524.0 |
+| Largest sampled server working set, MiB | 337.9 | 700.0 |
+
+Each run also verified the three resources from its final transaction through FHIR. Two OAuth requests, the trace probe and those three reads account for six additional HTTP spans. Both servers exited with code zero after traffic stopped. Neither container ran out of memory.
+
+The two runs overlapped on a shared Apple M1 Max host that also ran the PostgreSQL investigation. The isolated network blocked the optional upstream version check on both servers. Working set samples subtract inactive file cache from container memory about every 30 seconds. These trials establish bounded reliability on this fixture. They cannot establish relative speed, maximum capacity, long-term memory stability or behavior during an outage.
+
+See the [per-minute results and resource samples](../benchmarks/2026-12-18/qualification.json) and [reproduction steps](run.md#run-sustained-traffic). The published commands run the two images sequentially so a single local fixture is sufficient.
+
+### Traces and metrics
+
+The initial Bun build exported HTTP, PostgreSQL and Redis spans but lost Express spans and route names. Bun's ESM import skipped the CommonJS instrumentation hook. When either upstream OTLP endpoint is configured, a [Bun preload](../preload.cjs) now loads Express through that hook after Medplum initializes its SDK. The [trace check](../verify_telemetry.py) requires one `GET /fhir/R4/{*splat}` span under the caller, connected middleware and database spans, and unique span IDs. A pool connection alone cannot satisfy the SQL check.
+
+The first short trials ended before the SDK's 60-second metric export. The [local collector](../otel-collector.mjs) now counts decoded metric data points. The manual trace canary disables the unused log and metric exporters to prevent unrelated retries. In staging, set `OTLP_TRACE_ENDPOINT` and `OTLP_METRICS_ENDPOINT` to your collector's HTTP endpoints and verify the signals you use. Check outbound calls and background work separately.
+
+Both runs produced the same set of span names. Only Node exported `http.client.request.duration`, `v8js.gc.duration` and `v8js.resource.active` in these trials. Review dashboards that depend on these signals. The isolated workload did not exercise real outbound integrations.
+
+### Synthetic fixture and PostgreSQL
 
 The old seed script received HTTP 403 when the workload client created Bots on either runtime. The [upstream client policy](https://github.com/medplum/medplum/blob/87a80a0c8fdbbb35d6d8c080f522f382e610203a/packages/server/src/fhir/default-access-policies.ts#L162-L170) grants read-only Bot access. The fixture administrator now provisions the trusted Bots. The project client runs the workloads.
 
-On a second database with a repeated seed, PostgreSQL restarted twice while copying the test snapshot after the server had stopped. The cause remains unknown. PostgreSQL's `FILE_COPY` strategy succeeded on that database. The [test controller](../prototype.py) now uses it for snapshots and restores. This was a local fixture copy, separate from production backup and recovery.
+PostgreSQL restarted twice during large fixture copies. We reproduced the same failure on PostgreSQL 16.14 with the Medplum server stopped and a 794 MB synthetic template. The copy held a database lock that blocked the health check's connection to `medplum`. Docker timed out its shell after two seconds. The same `pg_isready` process then appeared under PID 1, the PostgreSQL supervisor. When the probe reached its [three-second timeout](https://www.postgresql.org/docs/16/app-pg-isready.html) and exited with code 2, PostgreSQL logged that PID as a failed server process and [initiated recovery](https://github.com/postgres/postgres/blob/REL_16_14/src/backend/postmaster/postmaster.c#L3387-L3432).
+
+The [test Compose file](../compose.yaml) now runs a [container init process](https://docs.docker.com/reference/compose-file/services/#init), invokes `pg_isready` directly over TCP against the separate `postgres` database and gives Docker six seconds for a three-second probe. All six repeat copies of the same 794 MB template passed, three each with [`WAL_LOG` and `FILE_COPY`](https://www.postgresql.org/docs/16/sql-createdatabase.html). Each retained 10,000 Observations and none triggered recovery. The controller uses `FILE_COPY` for local snapshots. Production backup and restore require separate testing.
 
 ## What the image contains
 

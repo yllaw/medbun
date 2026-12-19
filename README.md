@@ -2,7 +2,7 @@
 
 Medbun builds and runs the Medplum server with **Bun 1.5**. It tracks stable upstream releases until Medplum ships its own Bun server. It keeps the upstream application code, API, migrations, workers, configuration, and dependencies.
 
-**For staging with synthetic data.** Medplum 5.3.1 passed all nine local checks on Bun 1.5.0 and on the official Node image. Express tracing is missing on Bun. Metrics, sustained load, and production recovery still need qualification. See the [self-hosting assessment](docs/self-hosting.md) for evidence and rollout criteria. The Compose project here is an isolated test environment with fixed credentials.
+**Ready for staging with synthetic data.** Medplum 5.3.1 passed all nine application checks on Bun 1.5.0 and the official Node image. Each completed 11,849 validated requests in ten minutes with zero failures, connected FHIR traces and ten metrics exports. See the [self-hosting assessment](docs/self-hosting.md) for the remaining metric differences, recovery tests and production rollout criteria. The Compose project here is an isolated test environment with fixed credentials.
 
 ## Build the server
 
@@ -111,7 +111,7 @@ The shipped native bcrypt 6.0.0 module also hashed and verified synthetic passwo
 
 A separate check sent the same four 30-request workloads to both runtimes with telemetry enabled. Node exported 124 HTTP spans, 894 Express spans, 931 PostgreSQL spans and 2,158 Redis spans. Bun exported zero automatic spans. A manually created span reached the collector on both runtimes.
 
-The SDK/export transport works in that positive control. Automatic instrumentation still needs investigation. Bun documents missing or inactive Node loader hooks in its [Node compatibility reference](https://bun.com/docs/runtime/nodejs-compat). Metrics parity has not been established.
+Those results describe the October build. See the [current instrumentation checks](docs/self-hosting.md#traces-and-metrics) for the Bun 1.5 results.
 
 **The performance comparison disabled telemetry on both runtimes.** Instrumented production performance is unmeasured. Do not interpret successful API calls as proof of observability parity.
 

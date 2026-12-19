@@ -1,0 +1,555 @@
+{
+  "dateLocal": "2026-12-18",
+  "source": {
+    "BUN_IMAGE": "oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8",
+    "MEDPLUM_IMAGE": "medplum/medplum-server:5.3.1@sha256:2aa70400d6d9ff7631539a3ac920ea24a764b9b1cf189ce0878c8d508b0b941e",
+    "MEDPLUM_COMMIT": "87a80a0c8fdbbb35d6d8c080f522f382e610203a",
+    "MEDPLUM_SHA256": "41daf332b8125942ba0d9e5af123cbfc8f7a26ab20f75a72d9248369a9834be9"
+  },
+  "host": {
+    "platform": "linux/arm64",
+    "chip": "Apple M1 Max",
+    "dockerEngine": "29.4.2",
+    "dockerCPUs": 10,
+    "dockerMemoryBytes": 8321712128
+  },
+  "limitsPerStack": {
+    "server": {
+      "cpus": 1,
+      "memoryMiB": 2048
+    },
+    "postgres": {
+      "cpus": 2,
+      "memoryMiB": 1024
+    },
+    "redis": {
+      "cpus": 0.5,
+      "memoryMiB": 256
+    },
+    "client": {
+      "cpus": 1,
+      "memoryMiB": 512
+    },
+    "collector": {
+      "cpus": 0.5,
+      "memoryMiB": 256
+    }
+  },
+  "fixture": {
+    "patients": 500,
+    "observations": 10000
+  },
+  "traffic": {
+    "clients": 4,
+    "maxStartsPerSecondPerClient": 5,
+    "secondsPerRuntime": 600,
+    "closedLoop": true,
+    "runOrder": "Bun then Node, overlapping on the same host with separate databases",
+    "warmup": "One traced search before each mix, no excluded minutes"
+  },
+  "snapshotRecheck": {
+    "postgres": "16.14",
+    "templateMB": 794,
+    "recoveryEventsBeforeFix": 1,
+    "recoveryEventsAfterFix": 0,
+    "verifiedCopies": {
+      "WAL_LOG": 3,
+      "FILE_COPY": 3
+    },
+    "observationsPerCopy": 10000
+  },
+  "runs": {
+    "bun": {
+      "version": "1.5.0",
+      "validated": 11849,
+      "failed": 0,
+      "elapsedMs": 600007.18,
+      "operations": {
+        "patient": 7109,
+        "search": 2963,
+        "bot": 1185,
+        "transaction": 592
+      },
+      "newObservations": 1776,
+      "verifiedReadbacks": 3,
+      "minutes": [
+        {
+          "minute": 1,
+          "requests": 1187,
+          "failures": 0,
+          "p50Ms": 6.3,
+          "p95Ms": 32.41,
+          "p99Ms": 73.53
+        },
+        {
+          "minute": 2,
+          "requests": 1188,
+          "failures": 0,
+          "p50Ms": 7.0,
+          "p95Ms": 35.47,
+          "p99Ms": 57.76
+        },
+        {
+          "minute": 3,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 8.07,
+          "p95Ms": 37.26,
+          "p99Ms": 76.9
+        },
+        {
+          "minute": 4,
+          "requests": 1187,
+          "failures": 0,
+          "p50Ms": 7.8,
+          "p95Ms": 41.68,
+          "p99Ms": 91.21
+        },
+        {
+          "minute": 5,
+          "requests": 1180,
+          "failures": 0,
+          "p50Ms": 8.61,
+          "p95Ms": 34.53,
+          "p99Ms": 52.56
+        },
+        {
+          "minute": 6,
+          "requests": 1183,
+          "failures": 0,
+          "p50Ms": 7.75,
+          "p95Ms": 38.54,
+          "p99Ms": 118.62
+        },
+        {
+          "minute": 7,
+          "requests": 1188,
+          "failures": 0,
+          "p50Ms": 7.27,
+          "p95Ms": 32.98,
+          "p99Ms": 58.62
+        },
+        {
+          "minute": 8,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 8.39,
+          "p95Ms": 32.56,
+          "p99Ms": 45.11
+        },
+        {
+          "minute": 9,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 8.45,
+          "p95Ms": 32.11,
+          "p99Ms": 57.26
+        },
+        {
+          "minute": 10,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 8.14,
+          "p95Ms": 32.22,
+          "p99Ms": 50.78
+        }
+      ],
+      "workingSetBytes": [
+        {
+          "seconds": 0.0,
+          "server": 299376640,
+          "postgres": 124956672,
+          "redis": 15253504
+        },
+        {
+          "seconds": 30.09,
+          "server": 293007360,
+          "postgres": 157589504,
+          "redis": 15519744
+        },
+        {
+          "seconds": 60.16,
+          "server": 335687680,
+          "postgres": 160534528,
+          "redis": 15745024
+        },
+        {
+          "seconds": 90.24,
+          "server": 296771584,
+          "postgres": 162406400,
+          "redis": 15867904
+        },
+        {
+          "seconds": 120.33,
+          "server": 337657856,
+          "postgres": 164204544,
+          "redis": 15998976
+        },
+        {
+          "seconds": 150.41,
+          "server": 302194688,
+          "postgres": 167313408,
+          "redis": 16138240
+        },
+        {
+          "seconds": 180.49,
+          "server": 354349056,
+          "postgres": 163536896,
+          "redis": 16515072
+        },
+        {
+          "seconds": 210.56,
+          "server": 299958272,
+          "postgres": 165048320,
+          "redis": 16367616
+        },
+        {
+          "seconds": 240.65,
+          "server": 343085056,
+          "postgres": 166191104,
+          "redis": 16494592
+        },
+        {
+          "seconds": 270.72,
+          "server": 301686784,
+          "postgres": 167194624,
+          "redis": 16891904
+        },
+        {
+          "seconds": 300.8,
+          "server": 300654592,
+          "postgres": 168833024,
+          "redis": 16728064
+        },
+        {
+          "seconds": 330.89,
+          "server": 331657216,
+          "postgres": 169897984,
+          "redis": 16850944
+        },
+        {
+          "seconds": 360.97,
+          "server": 300564480,
+          "postgres": 173232128,
+          "redis": 16998400
+        },
+        {
+          "seconds": 391.06,
+          "server": 331460608,
+          "postgres": 174514176,
+          "redis": 17104896
+        },
+        {
+          "seconds": 421.13,
+          "server": 303120384,
+          "postgres": 175099904,
+          "redis": 17227776
+        },
+        {
+          "seconds": 451.23,
+          "server": 323895296,
+          "postgres": 176050176,
+          "redis": 17338368
+        },
+        {
+          "seconds": 481.32,
+          "server": 302903296,
+          "postgres": 177303552,
+          "redis": 17432576
+        },
+        {
+          "seconds": 511.4,
+          "server": 332271616,
+          "postgres": 177836032,
+          "redis": 17559552
+        },
+        {
+          "seconds": 541.47,
+          "server": 301223936,
+          "postgres": 178593792,
+          "redis": 17907712
+        },
+        {
+          "seconds": 571.56,
+          "server": 335855616,
+          "postgres": 176308224,
+          "redis": 17944576
+        },
+        {
+          "seconds": 600.61,
+          "server": 323743744,
+          "postgres": 176857088,
+          "redis": 17760256
+        }
+      ],
+      "telemetry": {
+        "traceExports": 595,
+        "metricExports": 10,
+        "metricNames": 65,
+        "requiredMetricPoints": {
+          "http.server.request.duration": 31,
+          "medplum.fhir.interaction.search": 20,
+          "medplum.fhir.interaction.read": 101,
+          "medplum.bot.execute.time": 10
+        },
+        "spanCounts": {
+          "@opentelemetry/instrumentation-express": 84760,
+          "@opentelemetry/instrumentation-ioredis": 161680,
+          "@opentelemetry/instrumentation-pg": 27096,
+          "@opentelemetry/instrumentation-http": 11855
+        },
+        "probeSpans": 22,
+        "probeRoute": "GET /fhir/R4/{*splat}",
+        "decodeErrors": 0
+      },
+      "exitCode": 0,
+      "oomKilled": false
+    },
+    "node": {
+      "version": "24.22.1",
+      "validated": 11849,
+      "failed": 0,
+      "elapsedMs": 600005.06,
+      "operations": {
+        "patient": 7109,
+        "search": 2963,
+        "bot": 1185,
+        "transaction": 592
+      },
+      "newObservations": 1776,
+      "verifiedReadbacks": 3,
+      "minutes": [
+        {
+          "minute": 1,
+          "requests": 1185,
+          "failures": 0,
+          "p50Ms": 8.9,
+          "p95Ms": 35.65,
+          "p99Ms": 121.16
+        },
+        {
+          "minute": 2,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 10.01,
+          "p95Ms": 28.41,
+          "p99Ms": 38.73
+        },
+        {
+          "minute": 3,
+          "requests": 1188,
+          "failures": 0,
+          "p50Ms": 11.07,
+          "p95Ms": 34.48,
+          "p99Ms": 91.66
+        },
+        {
+          "minute": 4,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 10.66,
+          "p95Ms": 34.42,
+          "p99Ms": 78.86
+        },
+        {
+          "minute": 5,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 11.94,
+          "p95Ms": 32.29,
+          "p99Ms": 75.16
+        },
+        {
+          "minute": 6,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 10.34,
+          "p95Ms": 34.45,
+          "p99Ms": 67.05
+        },
+        {
+          "minute": 7,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 10.29,
+          "p95Ms": 27.81,
+          "p99Ms": 48.29
+        },
+        {
+          "minute": 8,
+          "requests": 1188,
+          "failures": 0,
+          "p50Ms": 12.0,
+          "p95Ms": 28.62,
+          "p99Ms": 38.62
+        },
+        {
+          "minute": 9,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 11.05,
+          "p95Ms": 27.36,
+          "p99Ms": 73.65
+        },
+        {
+          "minute": 10,
+          "requests": 1184,
+          "failures": 0,
+          "p50Ms": 11.62,
+          "p95Ms": 29.03,
+          "p99Ms": 42.38
+        }
+      ],
+      "workingSetBytes": [
+        {
+          "seconds": 0.0,
+          "server": 733982720,
+          "postgres": 74547200,
+          "redis": 6799360
+        },
+        {
+          "seconds": 30.09,
+          "server": 585633792,
+          "postgres": 157630464,
+          "redis": 7720960
+        },
+        {
+          "seconds": 60.17,
+          "server": 584982528,
+          "postgres": 159485952,
+          "redis": 7995392
+        },
+        {
+          "seconds": 90.25,
+          "server": 594984960,
+          "postgres": 162332672,
+          "redis": 8388608
+        },
+        {
+          "seconds": 120.33,
+          "server": 536403968,
+          "postgres": 168407040,
+          "redis": 8286208
+        },
+        {
+          "seconds": 150.4,
+          "server": 536489984,
+          "postgres": 167038976,
+          "redis": 8441856
+        },
+        {
+          "seconds": 180.47,
+          "server": 536805376,
+          "postgres": 168370176,
+          "redis": 8593408
+        },
+        {
+          "seconds": 210.61,
+          "server": 540856320,
+          "postgres": 169488384,
+          "redis": 8728576
+        },
+        {
+          "seconds": 240.68,
+          "server": 541388800,
+          "postgres": 170668032,
+          "redis": 8863744
+        },
+        {
+          "seconds": 270.77,
+          "server": 546086912,
+          "postgres": 171884544,
+          "redis": 9052160
+        },
+        {
+          "seconds": 300.86,
+          "server": 546152448,
+          "postgres": 173604864,
+          "redis": 9420800
+        },
+        {
+          "seconds": 331.05,
+          "server": 547004416,
+          "postgres": 174350336,
+          "redis": 9318400
+        },
+        {
+          "seconds": 361.14,
+          "server": 547250176,
+          "postgres": 175435776,
+          "redis": 9449472
+        },
+        {
+          "seconds": 391.25,
+          "server": 547151872,
+          "postgres": 178798592,
+          "redis": 9609216
+        },
+        {
+          "seconds": 421.33,
+          "server": 547393536,
+          "postgres": 174366720,
+          "redis": 9723904
+        },
+        {
+          "seconds": 451.39,
+          "server": 547643392,
+          "postgres": 175783936,
+          "redis": 9838592
+        },
+        {
+          "seconds": 481.48,
+          "server": 547971072,
+          "postgres": 181690368,
+          "redis": 10227712
+        },
+        {
+          "seconds": 511.56,
+          "server": 548196352,
+          "postgres": 182673408,
+          "redis": 10403840
+        },
+        {
+          "seconds": 541.64,
+          "server": 548982784,
+          "postgres": 183508992,
+          "redis": 10526720
+        },
+        {
+          "seconds": 571.74,
+          "server": 549531648,
+          "postgres": 181510144,
+          "redis": 10358784
+        },
+        {
+          "seconds": 600.65,
+          "server": 549453824,
+          "postgres": 182059008,
+          "redis": 10485760
+        }
+      ],
+      "telemetry": {
+        "traceExports": 595,
+        "metricExports": 10,
+        "metricNames": 68,
+        "requiredMetricPoints": {
+          "http.server.request.duration": 31,
+          "medplum.fhir.interaction.search": 20,
+          "medplum.fhir.interaction.read": 101,
+          "medplum.bot.execute.time": 10
+        },
+        "spanCounts": {
+          "@opentelemetry/instrumentation-express": 84760,
+          "@opentelemetry/instrumentation-ioredis": 161682,
+          "@opentelemetry/instrumentation-pg": 27103,
+          "@opentelemetry/instrumentation-http": 11855
+        },
+        "probeSpans": 22,
+        "probeRoute": "GET /fhir/R4/{*splat}",
+        "decodeErrors": 0
+      },
+      "exitCode": 0,
+      "oomKilled": false
+    }
+  }
+}
