@@ -4,6 +4,42 @@ Use Docker with BuildKit, Compose v2 or later, and Bun 1.5.0. The benchmark cont
 
 Use native Linux AMD64 or ARM64 containers. Allow at least 4 GiB of available Docker memory for this project, plus memory for your other services.
 
+## Run generated tests
+
+Install the pinned development dependencies and run the property tests without Docker.
+
+```sh
+bun install --frozen-lockfile --ignore-scripts
+bun test --aot properties.test.ts differential.test.ts
+```
+
+The [property suite](../properties.test.ts) runs 1,000 examples for each of five properties. It checks WebSocket message order and identity, Task search counts, retry histories, binary integrity and stable release selection. [fast-check](https://fast-check.dev/) reduces a failing example to a smaller input and reports the seed.
+
+### Compare generated requests with Node.js
+
+Build the pinned server and pull its matching official image. This command needs no existing seed or running Medplum installation.
+
+```sh
+bun release.ts build
+docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
+bun differential.ts
+```
+
+The [comparison](../differential.ts) generates 12 synthetic scenarios once and runs them on each server in a separate disposable Docker project. Every scenario creates, updates and reads a Patient, writes one to four Observations in a transaction, submits a second transaction with a missing Observation code and searches by Patient in descending date order. The search asks for one extra result so a partial write from the rejected transaction fails the test.
+
+Each server must return the expected status and persisted data. The comparison checks response status, content type and FHIR JSON, including error details, references and result order. It gives known runtime-generated IDs consistent names and ignores server update times and request tracing metadata. The command saves the inputs and normalized responses under `artifacts/medbun-differential-<id>/` for each runtime and removes its containers, network and database volume.
+
+### Replay a failure
+
+Both suites default to seed `20261220` locally. CI uses the GitHub Actions run number, so a rerun keeps the same cases. Set `MEDBUN_TEST_SEED` to the signed 32-bit integer from the failing run. For example, to reproduce run 42 on the same commit and image pins, use
+
+```sh
+MEDBUN_TEST_SEED=42 bun test --aot properties.test.ts
+MEDBUN_TEST_SEED=42 bun differential.ts
+```
+
+For a mismatch, compare the named case and step in the two `results.json` files. Keep a small regression test for any bug you fix.
+
 ## Rehearse rollback
 
 Start with the pinned [Dockerfile](../Dockerfile) and a local Docker engine. No seed or running Medplum installation is required.
