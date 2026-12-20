@@ -1,6 +1,6 @@
 # Medbun
 
-> Medbun builds and runs the Medplum FHIR server with Bun. The upstream application stays unchanged.
+> Medbun runs the Medplum FHIR backend on Bun. The web app, React components and SDKs stay upstream.
 
 ## Self-hosting
 
@@ -11,6 +11,8 @@
 
 ## Benchmarks
 
+- [Published r1 image, test conditions and digest](https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-20-r1/REPORT.md)
+- [Previous release run](https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19-release/REPORT.md)
 - [Bundled AOT, JIT and Node.js comparison](https://medbun.org/aot/)
 - [AMD64 results](https://medbun.org/?arch=amd64#benchmarks)
 - [ARM64 results](https://medbun.org/?arch=arm64#benchmarks)

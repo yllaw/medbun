@@ -1,0 +1,9 @@
+Medplum 5.3.1 on Linux AMD64, GitHub-hosted ubuntu-24.04
+Medbun image ghcr.io/yllaw/medbun@sha256:3a690b7cf0f997b82db09df607250f88741f4e36278de18e4458130be9bf271a
+Medbun checkout 24b8a6485b152088944ebcead9f7feb89c71fc0f
+Benchmark run https://github.com/yllaw/medbun/actions/runs/50461448708
+Memory 16367500 KiB
+Architecture:                            x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+Hypervisor vendor:                       Microsoft

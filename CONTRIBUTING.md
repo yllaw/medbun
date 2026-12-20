@@ -17,7 +17,10 @@ bun install --frozen-lockfile --ignore-scripts
 bun check
 bun lint
 bun test --aot
-for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/amd64 benchmarks/2026-12-19/arm64; do
+for host in benchmarks/2026-12-19-release/*64; do
+  bun tools/benchmark-data.ts --check "$host"
+done
+for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/*64 benchmarks/2026-12-20-r1/*64; do
   bun tools/benchmark-data.ts --check "$host"
   bun tools/benchmark-charts.ts --check "$host"
 done
@@ -41,4 +44,4 @@ bun tools/preview.ts
 
 Open [the local preview](http://127.0.0.1:8000/). Switch between AMD64 and ARM64 with a metric selected and reload the page to check the shared link.
 
-When promoting [reviewed benchmarks](docs/run.md#review-a-release-benchmark), use the two exports from the same cloud run and verify their host labels and image digest. Update the comparison directory in `build_site.ts`, the chart checks in the Website workflow, the website copy, tests and README together. GitHub Pages deploys the generated site after the change lands on `main`.
+When promoting [reviewed benchmarks](docs/run.md#review-a-release-benchmark), use the two exports from the same cloud run and verify their host labels and image digest. Update the release directory in `build_site.ts`, the chart checks in the Website workflow, the website copy, tests and README together. The [AOT article](https://medbun.org/aot/) uses its own three-runtime experiment. Keep those inputs separate. GitHub Pages deploys the generated site after the change lands on `main`.

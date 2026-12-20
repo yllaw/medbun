@@ -66,6 +66,8 @@ h2 { font-size: clamp(2rem, 4vw, 2.95rem); line-height: 1.12; margin: 14px 0 20p
 .bench .lead { max-width: 780px }
 .machine { margin-bottom: 14px; font-weight: 550; color: var(--sky) }
 .lead strong { color: var(--light); font-weight: 600 }
+.release-highlight { margin-top: 14px }
+.release-highlight a:hover strong { color: var(--orange) }
 fieldset { margin: 0; padding: 0; border: none; min-inline-size: 0 }
 .platform { display: flex; flex-shrink: 0; gap: 4px; padding: 5px; background: var(--paper); border: 1px solid #474350; border-radius: 14px }
 .platform label { padding: 10px 19px; font: 600 .9rem/1.5 var(--mono); text-align: center; flex: 1 }
@@ -103,6 +105,7 @@ h3 { font-size: 1.04rem; letter-spacing: -.015em }
 .methods { margin: 23px 0 11px; max-width: 835px; line-height: 1.65 }
 .methods + .methods { margin-top: 0 }
 .sources { display: flex; flex-wrap: wrap; gap: 8px 24px }
+.sources + p { margin-top: 12px }
 .migrate { padding: 90px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 52px 5%; align-items: center }
 .migrate .button { margin-top: 28px }
 .terminal { position: relative; background: #0c0d14; padding: 16px 14px 16px 22px; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 21px }

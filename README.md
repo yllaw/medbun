@@ -13,50 +13,52 @@
   <a href="docs/self-hosting.md">Production checklist</a>
 </p>
 
-Medbun builds and runs the [Medplum](https://github.com/medplum/medplum) FHIR server with [Bun](https://bun.com). If you already self-host Medplum, you can change one server image and keep your web app, SDKs, API endpoints, database, and queues.
+Medbun runs the [Medplum](https://github.com/medplum/medplum) FHIR backend on [Bun](https://bun.com). **Only the server image changes.** Keep your web app, [`@medplum/react` components](https://github.com/medplum/medplum/tree/main/packages/react), SDKs, API endpoints, database and queues.
 
 Follow the guide or paste the migration prompt into your coding agent. Match your Medplum release and revision, then test the switch and rollback in staging before going live.
 
 ## Benchmarks
 
-Bundled ahead-of-time compilation (AOT) is now the default. On half a CPU, Medbun completed **1.54× as many three-write FHIR transactions per second on AMD64** and **1.47× on ARM64** as the official Node.js image. The server used 35% and 32% less CPU time per transaction, respectively.
+**Up to 1.79× the throughput and up to 86% less sampled server memory** than the official Node.js image on half a CPU.
 
-[Why bundling changed the result](https://medbun.org/aot/) compares Node.js, Bun JIT and bundled AOT, including the workloads where JIT kept up.
+The [published r1 image](https://github.com/yllaw/medbun/releases/tag/5.3.1-bun1.5.0-r1) served 354.8 Observation searches per second on AMD64 versus 198.0 on Node.js. The largest memory difference came after AMD64 transactions, where the median working set was 94.8 MiB versus 655.2 MiB.
 
 **Explore the interactive charts** · [AMD64](https://medbun.org/?arch=amd64#benchmarks) · [ARM64](https://medbun.org/?arch=arm64#benchmarks)
 
 | Medbun throughput vs Node.js | AMD64 | ARM64 |
 | --- | ---: | ---: |
-| Patient read | 1.56× | 1.47× |
-| Observation search | 1.64× | 1.53× |
-| Three-write transaction | 1.54× | 1.47× |
-| VM Bot | 1.35× | 1.38× |
+| Patient read | 1.70× | 1.51× |
+| Observation search | 1.79× | 1.66× |
+| Three-write transaction | 1.60× | 1.47× |
+| VM Bot | 1.51× | 1.40× |
 
 <details open>
-<summary><strong>AMD64</strong> · AMD EPYC 7763 · Linux</summary>
+<summary><strong>AMD64</strong> · Intel Xeon 6975P-C · Linux</summary>
 
-[![AMD64 throughput, server CPU time, sampled memory and p95 latency](benchmarks/2026-12-19-bundled/amd64/comparison.svg)](benchmarks/2026-12-19-bundled/amd64/results.md)
+[![AMD64 throughput, server CPU time, sampled memory and p95 latency](benchmarks/2026-12-20-r1/amd64/comparison.svg)](benchmarks/2026-12-20-r1/amd64/results.md)
 
-[AMD64 medians and ranges](benchmarks/2026-12-19-bundled/amd64/results.md)
+[AMD64 medians and ranges](benchmarks/2026-12-20-r1/amd64/results.md)
 
 </details>
 
 <details>
 <summary><strong>ARM64</strong> · Neoverse-N2 · Linux</summary>
 
-[![ARM64 throughput, server CPU time, sampled memory and p95 latency](benchmarks/2026-12-19-bundled/arm64/comparison.svg)](benchmarks/2026-12-19-bundled/arm64/results.md)
+[![ARM64 throughput, server CPU time, sampled memory and p95 latency](benchmarks/2026-12-20-r1/arm64/comparison.svg)](benchmarks/2026-12-20-r1/arm64/results.md)
 
-[ARM64 medians and ranges](benchmarks/2026-12-19-bundled/arm64/results.md)
+[ARM64 medians and ranges](benchmarks/2026-12-20-r1/arm64/results.md)
 
 </details>
 
-All **270,000 synthetic requests** passed validation. Each GitHub-hosted VM ran all three runtimes in six different orders with 16 clients, 0.5 CPU and 2 GiB per server, and telemetry off. Compare runtimes within each column. Hardware and host load varied. “Too close” marks overlapping ranges. Memory samples can miss peaks.
+All **150,000 synthetic requests** passed validation. Each GitHub-hosted VM ran five pairs of trials, alternating which runtime started first. We used 16 clients, 0.5 CPU and 2 GiB per server, with telemetry off. Ratios compare medians within each column. “Too close” marks overlapping ranges. Memory samples can miss peaks.
 
-[Setup and limitations](benchmarks/2026-12-19-bundled/REPORT.md) · [Reproduce the charts](benchmarks/2026-12-19-bundled/REPORT.md#reproduce-the-charts) · [Workflow run](https://github.com/yllaw/medbun/actions/runs/50457276456)
+[Setup and limitations](benchmarks/2026-12-20-r1/REPORT.md) · [Reproduce the charts](benchmarks/2026-12-20-r1/REPORT.md#reproduce-the-charts) · [Workflow run](https://github.com/yllaw/medbun/actions/runs/50561945559)
+
+The [previous release run](benchmarks/2026-12-19-release/REPORT.md) used a different AMD64 processor. Compare Medbun with Node.js on the same host. The [earlier AOT study](https://medbun.org/aot/) compares Node.js, Bun JIT and bundled ahead-of-time compilation in a separate experiment.
 
 ## Run Medplum on Bun
 
-Choose a [published release](https://github.com/yllaw/medbun/releases) for Linux AMD64 or ARM64. Match the Medplum version and revision you already run. Each tag identifies Medplum, Bun and the Medbun packaging revision. For example, once `r1` is published for this pair, pull it with
+Choose a [published release](https://github.com/yllaw/medbun/releases) for Linux AMD64 or ARM64. Match the Medplum version and revision you already run. This command pulls the image used in the benchmarks above.
 
 ```sh
 docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-r1
