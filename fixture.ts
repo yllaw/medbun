@@ -30,10 +30,41 @@ export async function createProject() {
   return { projectId, clientId, botId, accessToken };
 }
 
-export async function triggerSubscription(projectId: string, accessToken: string, marker: string) {
-  const code = `exports.handler = async function (medplum) { return medplum.createResource({resourceType:'Task',status:'completed',intent:'order',identifier:[{system:'https://example.test/worker',value:'${marker}'}],description:'Synthetic subscription compatibility check'}); };`;
-  const bot = await ok(await token(), `/admin/projects/${projectId}/bot`, { body: { name: 'Synthetic queue smoke', runtimeVersion: 'vmcontext', executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') } } });
-  await ok(accessToken, '/fhir/R4/Subscription', { body: { resourceType: 'Subscription', status: 'active', reason: 'Synthetic runtime compatibility check', criteria: `Patient?identifier=https://example.test/worker|${marker}`, channel: { type: 'rest-hook', endpoint: `Bot/${resourceId(bot)}`, payload: 'application/fhir+json' } } });
+const deliveryBot = `exports.handler = async function (medplum, event) {
+  return medplum.createResource({
+    resourceType: 'Task', status: 'completed', intent: 'order', identifier: event.input.identifier,
+    description: 'Synthetic subscription compatibility check'
+  });
+};`;
+
+const retryBot = `exports.handler = async function (medplum, event) {
+  const [identifier] = event.input.identifier;
+  const patient = 'Patient/' + event.input.id;
+  const task = await medplum.searchOne('Task', { identifier: identifier.system + '|' + identifier.value });
+  if (!task) {
+    await medplum.createResource({
+      resourceType: 'Task', status: 'in-progress', intent: 'order', identifier: [identifier], for: { reference: patient }
+    });
+    throw new Error('Synthetic first delivery failure');
+  }
+  if (task.status !== 'in-progress' || task.for.reference !== patient) throw new Error('Unexpected retry state');
+  return medplum.updateResource({ ...task, status: 'completed' });
+};`;
+
+export async function triggerSubscription(projectId: string, accessToken: string, marker: string, mode: 'once' | 'retry' = 'once') {
+  const code = mode === 'retry' ? retryBot : deliveryBot;
+  const bot = await ok(await token(), `/admin/projects/${projectId}/bot`, { body: {
+    name: 'Synthetic queue smoke', runtimeVersion: 'vmcontext',
+    executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') },
+  } });
+  await ok(accessToken, '/fhir/R4/Subscription', { body: {
+    resourceType: 'Subscription', status: 'active', reason: 'Synthetic runtime compatibility check',
+    criteria: `Patient?identifier=https://example.test/worker|${marker}`,
+    channel: { type: 'rest-hook', endpoint: `Bot/${resourceId(bot)}`, payload: 'application/fhir+json' },
+    extension: mode === 'retry' ? [
+      { url: 'https://medplum.com/fhir/StructureDefinition/subscription-max-attempts', valueInteger: 1 },
+    ] : undefined,
+  } });
   const patient = await ok(accessToken, '/fhir/R4/Patient', { body: { resourceType: 'Patient', identifier: [{ system: 'https://example.test/worker', value: marker }], name: [{ text: 'Synthetic queue trigger' }] } });
   return resourceId(patient);
 }
@@ -48,16 +79,28 @@ export function completedTask(bundle: Record<string, unknown>) {
   assertObject(task);
   assertObject(task.resource);
   assert.equal(task.resource.resourceType, 'Task');
+  if (task.resource.status === 'in-progress') return;
   assert.equal(task.resource.status, 'completed');
   return resourceId(task.resource);
 }
 
-export async function waitForTask(accessToken: string, marker: string) {
-  for (let i = 0; i < 100; i++) {
+export async function waitForTask(accessToken: string, marker: string, timeoutSeconds = 30) {
+  const deadline = performance.now() + timeoutSeconds * 1000;
+  while (performance.now() < deadline) {
     const result = await ok(accessToken, `/fhir/R4/Task?identifier=https://example.test/worker|${marker}&_count=2`);
     const task = completedTask(result);
     if (task) return task;
     await Bun.sleep(300);
   }
-  throw new Error('Subscription did not persist expected Task within 30 seconds');
+  throw new Error(`Subscription did not complete the expected Task within ${timeoutSeconds} seconds`);
+}
+
+export function verifyRetryHistory(history: unknown, taskId: string, patientId: string) {
+  const versions = entries(history);
+  assert.equal(versions.length, 2, 'Expected one failed attempt and one successful retry');
+  for (const [index, status] of ['completed', 'in-progress'].entries()) {
+    assert.partialDeepStrictEqual(versions[index], {
+      resource: { resourceType: 'Task', id: taskId, status, for: { reference: `Patient/${patientId}` } },
+    });
+  }
 }

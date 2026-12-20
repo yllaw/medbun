@@ -83,7 +83,7 @@ The [Dockerfile](Dockerfile) pins a Medplum source revision, its archive checksu
 
 | Compatibility evidence (includes earlier builds) | Result on Medplum 5.3.1 |
 | --- | --- |
-| Application behavior | Both images passed [nine checks](smoke.ts), including OAuth, project isolation, transaction rollback, Bots, and subscriptions. |
+| Application behavior · Linux ARM64 | Both images passed [12 smoke checks](docs/run.md#check-each-runtime), including OAuth, project isolation, transaction rollback, WebSocket notifications, binary storage and a failed Bot delivery followed by a successful retry. |
 | Earlier build · sustained traffic | Each image completed 11,849 validated requests in ten minutes with tracing and metrics enabled. |
 | Earlier build · runtime rollback | The official Node.js server read all 525 new Observations written by Bun and executed the stored Bot after PostgreSQL restarted. |
 

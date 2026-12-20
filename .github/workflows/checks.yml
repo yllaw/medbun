@@ -42,7 +42,7 @@ jobs:
         run: |
           bun check
           bun lint
-          bun test --aot metrics.test.ts soak.test.ts release.test.ts upstream.test.ts telemetry.test.ts migration.test.ts rollback.test.ts doctor.test.ts
+          bun test --aot metrics.test.ts soak.test.ts release.test.ts upstream.test.ts telemetry.test.ts migration.test.ts rollback.test.ts doctor.test.ts compatibility.test.ts
   compatibility:
     uses: ./.github/workflows/compatibility.yml
     with:

@@ -2,6 +2,10 @@
 
 **Use a disposable staging deployment with synthetic data.** Keep the official Medplum server for production until the compatibility and recovery checks below pass on your deployment. Medbun changes how the server builds and runs. It leaves the application, database migrations, storage model, and operational responsibilities with Medplum and its operator.
 
+## Backend compatibility on December 20, 2026
+
+On Linux ARM64, the official Medplum 5.3.1 image and Medbun `5.3.1-bun1.5.0-r1` each passed [12 smoke checks](run.md#check-each-runtime) against the same restored fixture. Both delivered the expected Patient over a WebSocket and completed a queued Task after a deliberate Bot failure. The [rollback rehearsal](run.md#rehearse-rollback) also verified that each runtime could read the other’s files after the switch. These checks used local file storage and a single server on an internal Docker network.
+
 ## Qualification on December 18, 2026
 
 The local Linux ARM64 comparison used [Medplum 5.3.1](https://github.com/medplum/medplum/tree/87a80a0c8fdbbb35d6d8c080f522f382e610203a), Node 24.22.1, and [Bun 1.5.0](https://bun.com/blog/bun-v1.5). Both servers reported `5.3.1-87a80a0`. PostgreSQL 16 and Redis 7 ran on isolated Docker networks.
@@ -9,7 +13,7 @@ The local Linux ARM64 comparison used [Medplum 5.3.1](https://github.com/medplum
 | Check | Result |
 | --- | --- |
 | Startup | Both servers migrated an empty database and reported healthy PostgreSQL and Redis connections. Bun also restarted with the upstream `env` configuration argument. Both images passed native bcrypt hashing and verification. |
-| Application behavior | Both passed all nine [smoke checks](../smoke.ts) on the same restored fixture. The checks cover OAuth, denial of anonymous access, invalid FHIR, ordered search, transaction persistence and rollback, local Bot execution, queued subscription delivery, and project isolation. |
+| Application behavior | Both passed the original nine smoke checks on the same restored fixture. They covered OAuth, denial of anonymous access, invalid FHIR, ordered search, transaction persistence and rollback, local Bot execution, queued subscription delivery, and project isolation. |
 | Runtime rollback | After Bun stopped, the same-release official Node image read the same 23 Observation IDs for a test Patient, including three new writes, and executed the stored Bot. Both processes exited with status zero. The test kept the database and local binary directory in place. |
 | Automatic tracing | Both runtimes propagated the supplied W3C trace context through a named FHIR HTTP route, Express middleware, a PostgreSQL query and Redis operations. Both exported 22 spans for the search probe. |
 | Export controls | Both images exported the manual canary and its HTTP child span. Both servers exported data points for HTTP request duration, FHIR reads and searches, and Bot execution time. |

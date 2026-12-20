@@ -4,7 +4,7 @@ Keep the difference from Medplum limited to building and running the server with
 
 Use `bun release.ts sync` to prepare a maintenance update. Inspect the Dockerfile diff, the upstream server build script, and the official image entry point. Review changes to upstream release notes, migrations, and licenses. Keep Bun upgrades separate from upstream updates when possible.
 
-Useful contributions include quiet Linux benchmark runs, automatic tracing compatibility, broader upstream regression coverage, and tests for streaming, WebSockets and queue retries.
+Useful contributions include quiet Linux benchmark runs, automatic tracing compatibility, broader upstream regression coverage, and tests for streaming, WebSocket reconnection, object storage and worker restarts during retries.
 
 To ship a packaging change independently, increment the positive integer `MEDBUN_REVISION` in the Dockerfile and add a [changelog entry](CHANGELOG.md). This revision applies across supported Medplum versions. Release discovery works through missing tags one per run. Never reuse a published revision for different packaging. Check the tag with `bun release.ts image` and run the [rollback rehearsal](docs/run.md#rehearse-rollback) before submitting the change.
 
