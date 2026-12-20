@@ -48,12 +48,11 @@ grep '^ARG [A-Z0-9_]*=' "$MEDBUN_DIR/Dockerfile"
 
 Compare `MEDPLUM_IMAGE` and `MEDPLUM_COMMIT` with the official image digest and the health check revision. **Keep the Medplum release and revision identical.** If your deployment uses another stable release, run `bun "$MEDBUN_DIR/release.ts" sync --version X.Y.Z` with that version. Review the new pins and [test that release separately](run.md). Stop if the pins still differ. Schedule any Medplum upgrade separately.
 
-For a [published release](https://github.com/yllaw/medbun/pkgs/container/medbun), pull the matching tag on your staging engine. The example uses Medplum 5.3.1. Compare the printed base image and revision with the pins above. Stop if they differ. Record the digest for repeat deployments.
+For a [published release](https://github.com/yllaw/medbun/releases), use its Medbun Git tag and resolved Dockerfile. Confirm the image tag exists before pulling it on your staging engine. Record the digest for repeat deployments.
 
 ```sh
-export MEDBUN_IMAGE=ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-bundled-aot
+export MEDBUN_IMAGE="ghcr.io/yllaw/$(bun "$MEDBUN_DIR/release.ts" image)"
 docker pull "$MEDBUN_IMAGE"
-docker image inspect "$MEDBUN_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.base.name"}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
 ```
 
 You can also build from the verified pins on the staging engine.
@@ -66,7 +65,21 @@ export MEDBUN_IMAGE
 
 The build prints the Medplum version, revision, and Bun version. Compare them with the expected pins. Build on the Docker engine that runs your staging stack.
 
-## 3. Preview the switch
+## 3. Check the staging server
+
+While Node is running, use the container ID and base URL from step 1. For a server configured with `env`, run
+
+```sh
+bun "$MEDBUN_DIR/medbun.ts" doctor --container "$SERVER_ID" --url "$BASE_URL" --image "$MEDBUN_IMAGE"
+```
+
+For a `file:` argument, append `--config /local/path/to/server.json`. Supply the same JSON file mounted in the server. Doctor reads its binary storage setting locally. Confirm that the file matches the running configuration. Mixed configuration sources and custom entry points require separate review.
+
+Doctor reads Docker metadata and requests `/healthcheck`. It checks dependency health, the Medplum version and commit, the local rollback digest, the candidate labels, the Linux architecture and the binary storage mount. It never pulls images, changes services or writes test data. For external storage, verify access and persistence yourself. A writable mount alone cannot prove file access as UID 1000.
+
+Without flags, doctor looks for one running Compose `medplum-server` and uses `http://localhost:8103`. The candidate defaults to `MEDBUN_IMAGE` or the local build tag. Confirm that the URL reaches that container. Add `--json` for a report with `passed` and `checks`. Exit code 0 allows a staging rehearsal with the listed manual checks. Resolve blockers on exit 1. Exit 2 indicates invalid arguments.
+
+### Preview the switch
 
 The [Compose override](../examples/compose.medbun.yaml) changes the server image and disables registry pulls for it. If your service has another name, copy the override, change the service key, and use that name in every command.
 

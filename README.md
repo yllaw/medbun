@@ -56,10 +56,10 @@ All **270,000 synthetic requests** passed validation. Each GitHub-hosted VM ran 
 
 ## Run Medplum on Bun
 
-Pull a [tested Linux image](https://github.com/yllaw/medbun/pkgs/container/medbun) for AMD64 or ARM64. Match the Medplum version you already run.
+Choose a [published release](https://github.com/yllaw/medbun/releases) for Linux AMD64 or ARM64. Match the Medplum version and revision you already run. Each tag identifies Medplum, Bun and the Medbun packaging revision. For example, once `r1` is published for this pair, pull it with
 
 ```sh
-docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-bundled-aot
+docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-r1
 ```
 
 To build from source, use Docker BuildKit and Bun 1.5.0. The Medplum dependencies stay inside Docker.
@@ -71,7 +71,8 @@ bun release.ts build
 bun release.ts image
 ```
 
-- **Already running Medplum?** Follow the [switch and rollback guide](docs/migration.md). The [Compose override](examples/compose.medbun.yaml) uses the tag printed above. Check that your binary storage survives a container replacement first.
+- **Already running Medplum?** Run `bun medbun.ts doctor` against your staging server after building the image. For a pulled image, pass `--image` with its local reference. The [switch and rollback guide](docs/migration.md#3-check-the-staging-server) covers file-based configuration, storage checks and the Compose override.
+- **Want to test rollback locally?** Run `bun rollback.ts` after building and pulling the matching official image. The [rehearsal](docs/run.md#rehearse-rollback) creates a separate synthetic stack and tests Node, Medbun and the original Node image against the same data.
 - **Starting from scratch?** [Run a local comparison](docs/run.md) with 500 synthetic Patients and 10,000 Observations. The included Compose project uses fixed test credentials and disposable storage.
 
 ## What stays upstream
@@ -88,7 +89,7 @@ Check [deployment readiness](docs/self-hosting.md) before using live data. The t
 
 ## Follow upstream releases
 
-Medbun tracks stable Medplum releases until Medplum supports Bun directly. [GitHub Actions](https://github.com/yllaw/medbun/actions/workflows/release.yml) checks hourly and publishes a versioned image after the [compatibility tests](.github/workflows/compatibility.yml) pass on both architectures. You choose when to deploy. There is no floating `latest` tag.
+Medbun tracks stable Medplum releases until Medplum supports Bun directly. [GitHub Actions](https://github.com/yllaw/medbun/actions/workflows/release.yml) checks hourly and publishes a versioned image after the [compatibility and rollback tests](.github/workflows/compatibility.yml) pass on both architectures. Each GitHub release records the image digest, resolved Dockerfile and [packaging changes](CHANGELOG.md). You choose when to deploy. There is no floating `latest` tag.
 
 Each publication starts a [separate benchmark](.github/workflows/benchmarks.yml). We [review the measurements](docs/run.md#review-a-release-benchmark) before updating the chart. To try a newer release from source, resolve the pins locally.
 

@@ -1,4 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { IMAGE } from './release.ts';
 import { kinds, type Comparison, type Rows } from './summarize.ts';
 import { comparison, maximum, metrics, names, runtimes, workloads } from './tools/benchmark-charts.ts';
 
@@ -49,6 +50,7 @@ export async function buildSite(output: string) {
   const { aot: arm64 } = arm;
   const maxima = metrics.map(([key]) => Math.max(maximum(amd64, key), maximum(arm64, key)));
   const values = {
+    IMAGE,
     PANELS: [...panels('amd64', amd64, maxima), ...panels('arm64', arm64, maxima)].join('\n'),
     PROMPT: Bun.escapeHTML(await Bun.file(`${site}/llm.txt`).text()),
     AMD64_READS: readHighlight(amd64.patient),
