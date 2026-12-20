@@ -39,10 +39,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/bun
       - name: Check TypeScript and run runtime tests with Bun AOT
+        env:
+          MEDBUN_TEST_SEED: ${{ github.run_number }}
         run: |
           bun check
           bun lint
-          bun test --aot metrics.test.ts soak.test.ts release.test.ts upstream.test.ts telemetry.test.ts migration.test.ts rollback.test.ts doctor.test.ts compatibility.test.ts
+          bun test --aot metrics.test.ts soak.test.ts release.test.ts upstream.test.ts telemetry.test.ts \
+            migration.test.ts rollback.test.ts doctor.test.ts compatibility.test.ts properties.test.ts differential.test.ts
   compatibility:
     uses: ./.github/workflows/compatibility.yml
     with:

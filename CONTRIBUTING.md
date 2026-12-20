@@ -28,6 +28,8 @@ bun tools/verify-results.ts
 bun tools/bundled-results.ts --check
 ```
 
+The test suite includes [generated properties](docs/run.md#run-generated-tests). Run [the differential comparison](docs/run.md#compare-generated-requests-with-nodejs) to replay the same synthetic FHIR requests on Node.js and Medbun. Keep the failing seed with any regression report.
+
 For changes to release pins, build steps, or runtime configuration, run the native, smoke, and telemetry checks in [the run guide](docs/run.md). Record the results against the exact source revision. Review [production criteria](docs/self-hosting.md) before recommending a deployment. Do not include generated fixtures, local credentials, logs, patient data, or your `artifacts/` directory in a pull request.
 
 Add new benchmark results in a dated directory. Include the exact source revision, runtime and image versions, hardware, resource limits, data size, request count, concurrency, errors, warmup, run order and host contention. Preserve each run and explain any exclusions. Compare equivalent instrumentation and settings. Label sampled working set separately from peak memory and RSS.

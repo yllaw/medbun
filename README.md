@@ -81,6 +81,8 @@ bun release.ts image
 
 The [Dockerfile](Dockerfile) pins a Medplum source revision, its archive checksum, the matching official image, and Bun. Bun 1.5 compiles the server and its statically reachable dependencies ahead of time. The AOT image keeps Medplum's production dependencies, native modules, and non-root user and omits the Node executable. The application code, access policies, migrations, and workers come from Medplum.
 
+[Run the generated tests](docs/run.md#run-generated-tests) to check the test validators and compare Medbun with the official Node.js server on identical synthetic FHIR scenarios.
+
 | Compatibility evidence (includes earlier builds) | Result on Medplum 5.3.1 |
 | --- | --- |
 | Application behavior · Linux ARM64 | Both images passed [12 smoke checks](docs/run.md#check-each-runtime), including OAuth, project isolation, transaction rollback, WebSocket notifications, binary storage and a failed Bot delivery followed by a successful retry. |
