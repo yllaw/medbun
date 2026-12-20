@@ -5,7 +5,9 @@ import { IMAGE, NODE_IMAGE } from './release.ts';
 test('a subscription must produce one completed task', () => {
   const task = { resource: { resourceType: 'Task', status: 'completed', id: 'first' } };
   expect(completedTask({ entry: [] })).toBeUndefined();
+  expect(completedTask({ total: 0 })).toBeUndefined();
   expect(completedTask({ entry: [task] })).toBe('first');
+  expect(completedTask({ total: 1, entry: [task] })).toBe('first');
   expect(() => completedTask({ entry: [task, task] })).toThrow('duplicate');
   expect(() => completedTask({ total: 2, entry: [task] })).toThrow('duplicate');
   expect(() => completedTask({ entry: [{ resource: { ...task.resource, status: 'failed' } }] })).toThrow();
