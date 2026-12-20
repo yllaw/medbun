@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { assertObject, entries, ok, resourceId, syntheticSecret, token } from './api.ts';
+
+export async function createProject() {
+  const admin = await token();
+  const project = await ok(admin, '/fhir/R4/Project/$init', { body: { resourceType: 'Parameters', parameter: [{ name: 'name', valueString: 'Synthetic Runtime Benchmark' }] } });
+  assert.equal(project.resourceType, 'Project');
+  const projectId = resourceId(project);
+  await ok(admin, `/fhir/R4/Project/${projectId}`, { method: 'PUT', body: { ...project, features: ['bots', 'transaction-bundles'] } });
+  const client = await ok(admin, `/admin/projects/${projectId}/client`, { body: { name: 'Synthetic benchmark client', secret: syntheticSecret } });
+  const clientId = resourceId(client);
+  const memberships = await ok(admin, `/fhir/R4/ProjectMembership?user=ClientApplication/${clientId}`);
+  const matches = entries(memberships);
+  assert.equal(matches.length, 1);
+  const [match] = matches;
+  assertObject(match);
+  const membership = match.resource;
+  assertObject(membership);
+  await ok(admin, `/fhir/R4/ProjectMembership/${resourceId(membership)}`, { method: 'PUT', body: { ...membership, admin: true } });
+  const accessToken = await token(clientId);
+
+  // Upstream Bot initialization persists this trusted synthetic code as Binary resources.
+  const code = 'exports.handler = async function () { const values = Array.from({ length: 100 }, (_, i) => i); return { ok: true, count: values.length, sum: values.reduce((a, b) => a + b, 0) }; };';
+  const bot = await ok(admin, `/admin/projects/${projectId}/bot`, { body: {
+    name: 'Synthetic compatibility bot', runtimeVersion: 'vmcontext',
+    executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') },
+  } });
+
+  const botId = resourceId(bot);
+  return { projectId, clientId, botId, accessToken };
+}
+
+export async function triggerSubscription(projectId: string, accessToken: string, marker: string) {
+  const code = `exports.handler = async function (medplum) { return medplum.createResource({resourceType:'Task',status:'completed',intent:'order',identifier:[{system:'https://example.test/worker',value:'${marker}'}],description:'Synthetic subscription compatibility check'}); };`;
+  const bot = await ok(await token(), `/admin/projects/${projectId}/bot`, { body: { name: 'Synthetic queue smoke', runtimeVersion: 'vmcontext', executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') } } });
+  await ok(accessToken, '/fhir/R4/Subscription', { body: { resourceType: 'Subscription', status: 'active', reason: 'Synthetic runtime compatibility check', criteria: `Patient?identifier=https://example.test/worker|${marker}`, channel: { type: 'rest-hook', endpoint: `Bot/${resourceId(bot)}`, payload: 'application/fhir+json' } } });
+  const patient = await ok(accessToken, '/fhir/R4/Patient', { body: { resourceType: 'Patient', identifier: [{ system: 'https://example.test/worker', value: marker }], name: [{ text: 'Synthetic queue trigger' }] } });
+  return resourceId(patient);
+}
+
+export function completedTask(bundle: Record<string, unknown>) {
+  if (typeof bundle.total === 'number') assert.ok(bundle.total <= 1, 'Subscription produced duplicate Tasks');
+  const tasks = bundle.entry;
+  if (!tasks || (Array.isArray(tasks) && !tasks.length)) return;
+  assert.ok(Array.isArray(tasks));
+  assert.equal(tasks.length, 1, 'Subscription produced duplicate Tasks');
+  const [task] = tasks;
+  assertObject(task);
+  assertObject(task.resource);
+  assert.equal(task.resource.resourceType, 'Task');
+  assert.equal(task.resource.status, 'completed');
+  return resourceId(task.resource);
+}
+
+export async function waitForTask(accessToken: string, marker: string) {
+  for (let i = 0; i < 100; i++) {
+    const result = await ok(accessToken, `/fhir/R4/Task?identifier=https://example.test/worker|${marker}&_count=2`);
+    const task = completedTask(result);
+    if (task) return task;
+    await Bun.sleep(300);
+  }
+  throw new Error('Subscription did not persist expected Task within 30 seconds');
+}

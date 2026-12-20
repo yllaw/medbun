@@ -1,0 +1,16 @@
+services:
+  medplum-server:
+    image: ${ROLLBACK_NODE_IMAGE:?Run bun rollback.ts}
+    command: ["file:/prototype/server-config.json"]
+    stop_grace_period: 60s
+    cpus: 2
+    mem_limit: 2g
+    volumes:
+      - ./server-config.json:/prototype/server-config.json:ro
+      - ${ROLLBACK_STORAGE:?Run bun rollback.ts}:/tmp/prototype-binary
+    networks:
+      isolated:
+        aliases: [server]
+networks:
+  isolated:
+    name: ${COMPOSE_PROJECT_NAME}-isolated

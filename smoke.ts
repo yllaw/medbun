@@ -1,3 +1,4 @@
+import { triggerSubscription, waitForTask } from './fixture.ts';
 import assert from 'node:assert/strict';
 import { assertObject, baseUrl, entries, observation, ok, readFixture, request, resourceId, token } from './api.ts';
 import { validateResponse } from './metrics.ts';
@@ -57,23 +58,8 @@ await check('Trusted VM Bot executes stored JavaScript', async () => {
 });
 await check('Redis/BullMQ subscription dispatch executes a Bot that persists a Task', async () => {
   const marker = crypto.randomUUID();
-  const code = `exports.handler = async function (medplum) { return medplum.createResource({resourceType:'Task',status:'completed',intent:'order',identifier:[{system:'https://example.test/worker',value:'${marker}'}],description:'Synthetic subscription compatibility check'}); };`;
-  const bot = await ok(await token(), `/admin/projects/${fixture.projectId}/bot`, { body: { name: 'Synthetic queue smoke', runtimeVersion: 'vmcontext', executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') } } });
-  await ok(accessToken, '/fhir/R4/Subscription', { body: { resourceType: 'Subscription', status: 'active', reason: 'Synthetic runtime compatibility check', criteria: `Patient?identifier=https://example.test/worker|${marker}`, channel: { type: 'rest-hook', endpoint: `Bot/${resourceId(bot)}`, payload: 'application/fhir+json' } } });
-  await ok(accessToken, '/fhir/R4/Patient', { body: { resourceType: 'Patient', identifier: [{ system: 'https://example.test/worker', value: marker }], name: [{ text: 'Synthetic queue trigger' }] } });
-  for (let i = 0; i < 100; i++) {
-    const result = await ok(accessToken, `/fhir/R4/Task?identifier=https://example.test/worker|${marker}`);
-    const tasks = result.entry && entries(result);
-    if (Array.isArray(tasks) && tasks.length) {
-      const [task] = tasks;
-      assertObject(task);
-      assertObject(task.resource);
-      assert.equal(task.resource.status, 'completed');
-      return;
-    }
-    await Bun.sleep(300);
-  }
-  throw new Error('Subscription did not persist expected Task within 30 seconds');
+  await triggerSubscription(fixture.projectId, accessToken, marker);
+  await waitForTask(accessToken, marker);
 });
 await check('A second project cannot read the benchmark Patient', async () => {
   const admin = await token();

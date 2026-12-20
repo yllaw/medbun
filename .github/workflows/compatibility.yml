@@ -46,6 +46,8 @@ jobs:
         run: |
           bun release.ts build
           bun prototype.ts native
+      - name: Rehearse Node to Medbun and back without restoring state
+        run: bun rollback.ts
       - name: Migrate and seed an empty database with Bun
         run: |
           docker compose up -d --wait postgres redis
