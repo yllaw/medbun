@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempDisposableSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkLabels, checkServerVersion, PINNED, pins, releaseRefs, selectTag, sync } from './release.ts';
+import { BUN_VERSION, checkLabels, checkServerVersion, imageTag, MEDBUN_REVISION, PINNED, pins, releaseRefs, selectTag, sync } from './release.ts';
 
 const commit = 'c'.repeat(40);
 const refs = `${'a'.repeat(40)}\trefs/tags/v5.9.8
@@ -11,7 +11,8 @@ ${'b'.repeat(40)}\trefs/tags/v5.10.0
 ${'d'.repeat(40)}\trefs/tags/v6.0.0-rc.1
 ${'e'.repeat(40)}\trefs/tags/latest`;
 const digest = 'sha256:' + 'f'.repeat(64);
-const base = `ARG BUN_IMAGE=oven/bun:1.5.0@sha256:${'1'.repeat(64)}
+const base = `ARG MEDBUN_REVISION=12
+ARG BUN_IMAGE=oven/bun:1.5.0@sha256:${'1'.repeat(64)}
 ARG MEDPLUM_IMAGE=medplum/medplum-server:5.9.8@sha256:${'2'.repeat(64)}
 ARG MEDPLUM_COMMIT=${'a'.repeat(40)}
 ARG MEDPLUM_SHA256=${'3'.repeat(64)}
@@ -75,13 +76,23 @@ test('server version matches both the release and source commit', () => {
   }
 });
 
-test('an image must match the upstream base, source revision, and Bun image', () => {
+test('the packaging revision is independent of both upstream versions', () => {
+  expect(imageTag('5.3.1')).toBe(`5.3.1-bun${BUN_VERSION}-r${MEDBUN_REVISION}`);
+  expect(pins(base).MEDBUN_REVISION).toBe('12');
+  for (const revision of ['', '0', '-1', '1.5', '01', 'a', '1 ']) {
+    expect(() => pins(base.replace('REVISION=12', 'REVISION=' + revision))).toThrow();
+  }
+});
+
+test('an image must match both upstream pins and the packaging revision', () => {
   const labels = {
     'org.opencontainers.image.base.name': PINNED.MEDPLUM_IMAGE,
     'org.opencontainers.image.revision': PINNED.MEDPLUM_COMMIT,
     'io.medbun.bun': PINNED.BUN_IMAGE,
+    'io.medbun.revision': MEDBUN_REVISION,
   };
   checkLabels(labels);
+  expect(() => checkLabels({ ...labels, 'io.medbun.revision': '' })).toThrow();
   for (const key of Object.keys(labels)) {
     expect(() => checkLabels({ ...labels, [key]: 'wrong' })).toThrow();
   }

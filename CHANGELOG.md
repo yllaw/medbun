@@ -1,0 +1,9 @@
+# Medbun packaging changes
+
+## r1
+
+- Give each Medbun build a packaging revision independent of the Medplum and Bun versions. GitHub releases include the image digest and resolved Dockerfile.
+- Require a [Node to Medbun rollback rehearsal](docs/run.md#rehearse-rollback) on Linux AMD64 and ARM64 before publication.
+- Add [`bun medbun.ts doctor`](docs/migration.md#3-check-the-staging-server) to check an existing staging deployment before switching.
+
+Earlier bundled AOT images keep their original `-bundled-aot` tags.

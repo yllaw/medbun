@@ -1,3 +1,4 @@
+ARG MEDBUN_REVISION=1
 ARG BUN_IMAGE=oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 ARG MEDPLUM_IMAGE=medplum/medplum-server:5.3.1@sha256:2aa70400d6d9ff7631539a3ac920ea24a764b9b1cf189ce0878c8d508b0b941e
 ARG MEDPLUM_COMMIT=87a80a0c8fdbbb35d6d8c080f522f382e610203a
@@ -37,13 +38,15 @@ FROM scratch
 COPY --from=runtime-files /runtime/ /
 ENV NODE_ENV=production
 EXPOSE 5000 8103
+ARG MEDBUN_REVISION
 ARG MEDPLUM_COMMIT
 ARG MEDPLUM_IMAGE
 ARG BUN_IMAGE
 LABEL org.opencontainers.image.source="https://github.com/yllaw/medbun" \
       org.opencontainers.image.revision=${MEDPLUM_COMMIT} \
       org.opencontainers.image.base.name=${MEDPLUM_IMAGE} \
-      io.medbun.bun=${BUN_IMAGE}
+      io.medbun.bun=${BUN_IMAGE} \
+      io.medbun.revision=${MEDBUN_REVISION}
 WORKDIR /usr/src/medplum
 COPY LICENSE NOTICE ./licenses/medbun/
 COPY third-party/medplum-NOTICE.txt ./licenses/medbun/third-party/
