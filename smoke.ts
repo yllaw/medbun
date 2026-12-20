@@ -1,15 +1,18 @@
-import { triggerSubscription, waitForTask } from './fixture.ts';
 import assert from 'node:assert/strict';
 import { assertObject, baseUrl, entries, observation, ok, readFixture, request, resourceId, token } from './api.ts';
+import { uploadBinary, verifyBinary } from './binary.ts';
+import { triggerSubscription, verifyRetryHistory, waitForTask } from './fixture.ts';
 import { validateResponse } from './metrics.ts';
+import { checkWebSocket } from './websocket.ts';
 
 const fixture = await readFixture();
 const accessToken = await token(fixture.clientId);
 const checks: string[] = [];
-async function check(name: string, fn: () => Promise<void>) {
-  await fn();
+async function check<T>(name: string, fn: () => Promise<T>): Promise<T> {
+  const result = await fn();
   checks.push(name);
   console.log(JSON.stringify({ check: name, passed: true }));
+  return result;
 }
 await check('OAuth client credentials and authenticated Patient read', async () => {
   const response = await request(accessToken, `/fhir/R4/Patient/${fixture.patientIds[0]}`);
@@ -61,12 +64,36 @@ await check('Redis/BullMQ subscription dispatch executes a Bot that persists a T
   await triggerSubscription(fixture.projectId, accessToken, marker);
   await waitForTask(accessToken, marker);
 });
-await check('A second project cannot read the benchmark Patient', async () => {
+const file = await check('FHIR Binary round trip preserves the media type, length and bytes', async () => {
+  const uploaded = await uploadBinary(accessToken);
+  await verifyBinary(accessToken, uploaded);
+  return uploaded;
+});
+await check('A second project cannot read the benchmark Patient or Binary', async () => {
   const admin = await token();
   const project = await ok(admin, '/fhir/R4/Project/$init', { body: { resourceType: 'Parameters', parameter: [{ name: 'name', valueString: 'Synthetic other project' }] } });
   const client = await ok(admin, `/admin/projects/${resourceId(project)}/client`, { body: { name: 'Synthetic isolation client', secret: 'synthetic-local-only' } });
   const otherToken = await token(resourceId(client));
   const response = await request(otherToken, `/fhir/R4/Patient/${fixture.patientIds[0]}`);
   assert.ok([403, 404].includes(response.status));
+  const binary = await request(otherToken, `/fhir/R4/Binary/${file.id}`, { headers: { accept: 'application/octet-stream' } });
+  assert.ok([403, 404].includes(binary.status));
+});
+await check('WebSocket subscription delivers the matching Patient after binding', async () => {
+  const admin = await token();
+  const path = `/fhir/R4/Project/${fixture.projectId}`;
+  const project = await ok(admin, path);
+  assert.ok(Array.isArray(project.features));
+  if (!project.features.includes('websocket-subscriptions')) {
+    await ok(admin, path, { method: 'PUT', body: { ...project, features: [...project.features, 'websocket-subscriptions'] } });
+  }
+  await checkWebSocket(await token(fixture.clientId));
+});
+await check('BullMQ retries a failed Bot and completes the original Task', async () => {
+  const marker = crypto.randomUUID();
+  const patientId = await triggerSubscription(fixture.projectId, accessToken, marker, 'retry');
+  const taskId = await waitForTask(accessToken, marker, 60);
+  const history = await ok(accessToken, `/fhir/R4/Task/${taskId}/_history`);
+  verifyRetryHistory(history, taskId, patientId);
 });
 console.log(JSON.stringify({ passed: checks.length, checks }));

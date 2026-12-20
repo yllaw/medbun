@@ -16,7 +16,7 @@ bun rollback.ts
 
 Each run creates its own Compose project, internal network, PostgreSQL volume, Redis instance and binary directory. It publishes no ports. The rehearsal starts the official Node image, creates a synthetic project, Patient, file and Bot, then applies the [migration override](../examples/compose.medbun.yaml). Medbun reads the original data, runs the Bot, uploads a file, writes an Observation and triggers a subscription.
 
-The original Node image must reopen the same data without a restore. The test compares file contents, resource IDs, the Observation value and Patient reference, the Bot result and the single completed Task. It checks the executable, image ID, health and clean exit at each step. The Task check covers the rehearsal window. Test delayed retries and failures separately.
+The original Node image must reopen the same data without a restore. Each runtime uploads a different file of random bytes. After each switch the test checks the media type, length and SHA-256 checksum of the files written so far. It also compares resource IDs, the Observation value and Patient reference, the Bot result and the single completed Task. It checks the executable, image ID, health and clean exit at each step.
 
 Look for `Rollback passed`. The command removes its own containers, network and database volume on exit. The synthetic files and JSON results stay under `artifacts/medbun-rollback-<id>/`. The release workflow requires this rehearsal on both architectures.
 
@@ -48,7 +48,13 @@ bun prototype.ts start node 2
 bun prototype.ts smoke node
 ```
 
-Each smoke run must print nine passing checks. The `2` gives startup and compatibility checks two CPUs. The paired benchmark uses 0.5 CPU and the instrumented tests use one CPU.
+Each smoke run must print `"passed":12`. The `2` gives startup and compatibility checks two CPUs. The paired benchmark uses 0.5 CPU and the instrumented tests use one CPU.
+
+Three checks exercise the server beyond ordinary request handling.
+
+- **WebSocket delivery.** The smoke test enables WebSocket subscriptions in the synthetic project, binds a socket and waits for the handshake. It then creates a Patient and checks the subscription, notification focus and Patient identifier. A heartbeat alone cannot pass the check.
+- **Binary storage.** The client uploads random bytes to the FHIR Binary endpoint and verifies the download against its original checksum. A second project must be unable to read the file. This exercises the local file store. Test external storage and signed URLs separately.
+- **Queue retries.** A subscription allows one retry. The first Bot invocation creates an in-progress Task and deliberately throws, so a warning in the server log is expected. The worker normally retries after about 20 seconds. The test allows 60 seconds for completion and checks the history of the same Task for the same Patient. Duplicate Tasks fail the check.
 
 Both images use their default entry points. The controller checks the executable, release, database, and Redis. Bun reports a Node compatibility version in `/healthcheck`. Use the native probe to identify the Bun version.
 
