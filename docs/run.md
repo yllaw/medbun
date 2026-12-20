@@ -90,6 +90,8 @@ bun tools/verify-results.ts
 
 ## Review a release benchmark
 
+The [r1 report](../benchmarks/2026-12-20-r1/REPORT.md#reproduce-the-charts) shows how to verify the homepage charts offline. The [previous release](../benchmarks/2026-12-19-release/REPORT.md#reproduce-the-charts) uses an earlier chart renderer. Use the instructions in each report to preserve the original exports.
+
 After publication, [Benchmarks](https://github.com/yllaw/medbun/actions/workflows/benchmarks.yml) compares the published digest with its exact Node.js base on two GitHub-hosted Linux VMs. AMD64 runs on `ubuntu-24.04` and ARM64 runs on `ubuntu-24.04-arm`. Each VM hosts its own client, server, PostgreSQL and Redis. To repeat both runs, select the workflow on `main` and supply the Medplum version and `sha256:…` index digest from the [Release](https://github.com/yllaw/medbun/actions/workflows/release.yml) summary.
 
 Download both architecture artifacts within 30 days and extract each into its own directory. Check `host.txt`, the resolved Dockerfile, the run ranges and the workload counts. Replay the sanitized counters and verify the chart in each directory with the commands below.

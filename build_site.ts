@@ -1,13 +1,21 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { IMAGE } from './release.ts';
 import { kinds, type Comparison, type Rows } from './summarize.ts';
-import { comparison, maximum, metrics, names, runtimes, workloads } from './tools/benchmark-charts.ts';
-
+import { comparison, maximum, metrics, names, readRows, runtimes, workloads } from './tools/benchmark-charts.ts';
 import { bundled } from './tools/bundled-results.ts';
 
 const site = `${import.meta.dir}/site`;
+const release = `${import.meta.dir}/benchmarks/2026-12-20-r1`;
 
 const assets = ['style.css', 'mark.svg', 'sitemap.xml', 'llm.txt', 'llms.txt', 'medbun-share.png', 'apple-touch-icon.png'];
+
+function releaseHighlight(rows: Comparison[]) {
+  const throughput = Math.max(...rows.map(({ bun, node }) => bun.successRps.median / node.successRps.median));
+  const reduction = Math.max(...rows.map(({ bun, node }) =>
+    100 * (1 - bun.serverWorkingSetMiB.median / node.serverWorkingSetMiB.median)));
+  return `Up to <strong>${throughput.toFixed(2)}× the throughput</strong> and up to ` +
+    `<strong>${reduction.toFixed(0)}% less sampled server memory</strong> than the official Node.js image on half a CPU.`;
+}
 
 function readHighlight(row: Comparison) {
   const bun = row.bun.successRps;
@@ -45,14 +53,13 @@ function* panels(arch: string, rows: Rows, maxima: number[]) {
 
 export async function buildSite(output: string) {
   if (existsSync(output) && readdirSync(output).length) throw new Error('Use an empty or new output directory');
-  const [x86, arm] = await Promise.all([bundled('amd64'), bundled('arm64')]);
-  const { aot: amd64 } = x86;
-  const { aot: arm64 } = arm;
+  const [amd64, arm64] = await Promise.all([readRows(`${release}/amd64`), readRows(`${release}/arm64`)]);
   const maxima = metrics.map(([key]) => Math.max(maximum(amd64, key), maximum(arm64, key)));
   const values = {
     IMAGE,
     PANELS: [...panels('amd64', amd64, maxima), ...panels('arm64', arm64, maxima)].join('\n'),
     PROMPT: Bun.escapeHTML(await Bun.file(`${site}/llm.txt`).text()),
+    RELEASE_HIGHLIGHT: releaseHighlight([...Object.values(amd64), ...Object.values(arm64)]),
     AMD64_READS: readHighlight(amd64.patient),
     ARM64_READS: readHighlight(arm64.patient),
   };
@@ -69,6 +76,7 @@ export async function buildSite(output: string) {
   await Bun.write(`${output}/controls.js`, bundle.outputs[0]);
   await Bun.write(`${output}/index.html`, page);
   const article = await Bun.file(`${site}/aot.html.in`).text();
+  const [x86, arm] = await Promise.all([bundled('amd64'), bundled('arm64')]);
   const results = [x86, arm].map(({aot, jit}, i) => {
     const arch = i === 0 ? 'AMD64' : 'ARM64';
     const rows = kinds.map(kind => {

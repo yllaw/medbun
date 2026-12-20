@@ -58,7 +58,8 @@
       <div class="intro">
         <p class="eyebrow">Open source <span> / </span> Apache 2.0</p>
         <h1>Self-host <br>Medplum <em>on Bun.</em></h1>
-        <p class="lead">Medbun builds and runs the Medplum FHIR server with Bun. Swap the server image and keep your app, SDKs, database, and queues.</p>
+        <p class="lead">Medbun runs the Medplum FHIR backend on Bun. Swap the server image and keep your web app, React components, SDKs, database, and queues.</p>
+        <p class="lead release-highlight"><a href="#benchmarks">@@RELEASE_HIGHLIGHT@@</a></p>
         <div class="agent" id="agent">
           <div class="actions">
             <a class="button" href="https://github.com/yllaw/medbun/blob/main/docs/migration.md">Migration guide <span aria-hidden="true">→</span></a>
@@ -106,7 +107,7 @@
     </div>
     <section class="bench" id="benchmarks">
       <div class="wrap">
-        <p class="eyebrow">Medplum 5.3.1 <span> / </span> Linux cloud VMs</p>
+        <p class="eyebrow">Medplum 5.3.1 <span> / </span> Bun 1.5.0 <span> / </span> Release r1</p>
         <div class="bench-heading">
           <h2>Performance on half a CPU</h2>
           <fieldset class="platform">
@@ -117,11 +118,11 @@
         </div>
         <div aria-live="polite" aria-atomic="true">
           <div class="amd64">
-            <p class="machine">AMD EPYC 7763 · GitHub Actions</p>
+            <p class="machine">Intel Xeon 6975P-C · Linux · GitHub Actions</p>
             <p class="lead">@@AMD64_READS@@</p>
           </div>
           <div class="arm64">
-            <p class="machine">Neoverse-N2 · GitHub Actions</p>
+            <p class="machine">Neoverse-N2 · Linux · GitHub Actions</p>
             <p class="lead">@@ARM64_READS@@</p>
           </div>
         </div>
@@ -132,18 +133,20 @@
           <input type="radio" class="sr-only" name="metric" id="memory"><label for="memory">Memory</label>
           <input type="radio" class="sr-only" name="metric" id="latency"><label for="latency">p95 latency</label>
           <div class="chart">
-            <div class="key"><span>Medbun · Bun 1.5 AOT</span><span>Medplum · Node.js 24.22.1</span></div>
+            <div class="key"><span>Medbun · Bun 1.5.0 AOT</span><span>Medplum · Node.js 24.22.1</span></div>
             @@PANELS@@
           </div>
         </fieldset>
-        <p class="methods">Each VM completed 135,000 validated requests across all six orders of Node.js, Bun JIT and bundled AOT with 16 clients, 2 GiB per server and telemetry off. Bars show medians on the same scale across hosts. “Too close” means the ranges overlap. Memory was sampled after each batch.</p>
-        <p class="methods">Compare Bun with Node.js on each VM. Processor models and background load differed between the two VMs.</p>
-        <p><a class="text-link" href="/aot/">Why bundling changed AOT performance · Compare all three runtimes →</a></p>
+        <p class="methods">All 150,000 synthetic requests passed validation, 75,000 per VM. We alternated which server ran first across five pairs of trials with 16 clients, 0.5 CPU and 2 GiB per server, and telemetry off.</p>
+        <p class="methods">Bars show medians. “Too close” means the ranges overlap. Compare runtimes on the same VM. The largest throughput gain came from AMD64 searches and the largest memory reduction from AMD64 transactions. We sampled working set after each batch, so peaks can be higher.</p>
         <div class="sources">
-          <a class="text-link amd64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19-bundled/amd64/results.md">AMD64 results and ranges ↗</a>
-          <a class="text-link arm64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19-bundled/arm64/results.md">ARM64 results and ranges ↗</a>
-          <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19-bundled/REPORT.md">How we tested ↗</a>
+          <a class="text-link amd64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-20-r1/amd64/results.md">AMD64 results and ranges ↗</a>
+          <a class="text-link arm64" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-20-r1/arm64/results.md">ARM64 results and ranges ↗</a>
+          <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-20-r1/REPORT.md">How we tested r1 ↗</a>
+          <a class="text-link" href="https://github.com/yllaw/medbun/releases/tag/5.3.1-bun1.5.0-r1">Tested image and digest ↗</a>
+          <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/benchmarks/2026-12-19-release/REPORT.md">Previous release ↗</a>
         </div>
+        <p><a class="text-link" href="/aot/">Earlier study · Compare Node.js, Bun JIT and bundled AOT →</a></p>
       </div>
     </section>
     <section class="wrap migrate" id="migration">
