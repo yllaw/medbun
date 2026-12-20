@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 862" width="1110" height="862" role="img" aria-labelledby="title desc">
+<title id="title">Medbun and the official Medplum server</title>
+<desc id="desc">Five-run median throughput, CPU time, working set and p95 latency. Each pair shows Medbun above Node.js. Labels compare Medbun with Node.js, or say “Too close” when the observed ranges overlap. See the adjacent results table for values.</desc>
+<defs>
+  <linearGradient id="bun"><stop stop-color="#ff867a"/><stop offset="1" stop-color="#ffcd88"/></linearGradient>
+  <linearGradient id="node"><stop stop-color="#767bcd"/><stop offset="1" stop-color="#a6bcff"/></linearGradient>
+</defs>
+<style>
+text { font: 21px Arial, Helvetica, sans-serif }
+.title { font-size: 28px; font-weight: bold }
+.detail { font-size: 19px; fill: #c2c2d4 }
+.value { font-size: 20px; font-variant-numeric: tabular-nums; font-weight: bold }
+</style>
+<rect width="1110" height="862" rx="24" fill="#14151f"/>
+<g fill="#fcf7f2">
+<text x="40" y="52" class="title">Medplum 5.3.1 benchmarks</text>
+<rect x="520" y="36" width="28" height="14" rx="4" fill="url(#bun)"/><text x="559" y="50">Medbun · Bun 1.5.0</text>
+<rect x="795" y="36" width="28" height="14" rx="4" fill="url(#node)"/><text x="834" y="50">Official · Node 24.22.1</text>
+<g transform="translate(16 84)">
+<rect width="532" height="354" rx="16" fill="#20212e"/>
+<text x="24" y="39" class="title">Throughput</text>
+<text x="24" y="66" class="detail">valid requests/s</text>
+<text x="509" y="40" class="detail" text-anchor="end">↑ Higher is better</text>
+<path d="M24 82H508" stroke="#393949"/>
+<text x="24" y="115">Patient read</text>
+<text x="24" y="139" fill="#7ee6bf" class="value">1.54× Node</text>
+<rect x="164" y="100" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="100" width="258.10" height="15" rx="4" fill="url(#bun)"/>
+<path d="M421.04 103v9m0-4.5H424.00m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="114" text-anchor="end" fill="#ffc487" class="value">290.7</text>
+<rect x="164" y="124" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="124" width="167.52" height="15" rx="4" fill="url(#node)"/>
+<path d="M331.07 127v9m0-4.5H332.06m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="138" text-anchor="end" fill="#abbcff" class="value">188.7</text>
+<text x="24" y="180">Search</text>
+<text x="24" y="204" fill="#7ee6bf" class="value">1.64× Node</text>
+<rect x="164" y="165" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="165" width="198.28" height="15" rx="4" fill="url(#bun)"/>
+<path d="M359.41 168v9m0-4.5H362.80m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="179" text-anchor="end" fill="#ffc487" class="value">223.4</text>
+<rect x="164" y="189" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="189" width="120.97" height="15" rx="4" fill="url(#node)"/>
+<path d="M284.08 192v9m0-4.5H285.98m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="203" text-anchor="end" fill="#abbcff" class="value">136.3</text>
+<text x="24" y="245">Transaction</text>
+<text x="24" y="269" fill="#7ee6bf" class="value">1.44× Node</text>
+<rect x="164" y="230" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="230" width="56.84" height="15" rx="4" fill="url(#bun)"/>
+<path d="M219.75 233v9m0-4.5H222.26m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="244" text-anchor="end" fill="#ffc487" class="value">64.0</text>
+<rect x="164" y="254" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="254" width="39.40" height="15" rx="4" fill="url(#node)"/>
+<path d="M202.97 257v9m0-4.5H204.05m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="268" text-anchor="end" fill="#abbcff" class="value">44.4</text>
+<text x="24" y="310">VM Bot</text>
+<text x="24" y="334" fill="#7ee6bf" class="value">1.31× Node</text>
+<rect x="164" y="295" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="295" width="77.05" height="15" rx="4" fill="url(#bun)"/>
+<path d="M237.08 298v9m0-4.5H241.85m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="309" text-anchor="end" fill="#ffc487" class="value">86.8</text>
+<rect x="164" y="319" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="319" width="59.00" height="15" rx="4" fill="url(#node)"/>
+<path d="M221.97 322v9m0-4.5H225.88m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="333" text-anchor="end" fill="#abbcff" class="value">66.5</text>
+</g>
+<g transform="translate(562 84)">
+<rect width="532" height="354" rx="16" fill="#20212e"/>
+<text x="24" y="39" class="title">Server CPU</text>
+<text x="24" y="66" class="detail">ms per request</text>
+<text x="509" y="40" class="detail" text-anchor="end">↓ Lower is better</text>
+<path d="M24 82H508" stroke="#393949"/>
+<text x="24" y="115">Patient read</text>
+<text x="24" y="139" fill="#7ee6bf" class="value">35% lower</text>
+<rect x="164" y="100" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="100" width="39.07" height="15" rx="4" fill="url(#bun)"/>
+<path d="M202.80 103v9m0-4.5H203.28m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="114" text-anchor="end" fill="#ffc487" class="value">1.71</text>
+<rect x="164" y="124" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="124" width="60.24" height="15" rx="4" fill="url(#node)"/>
+<path d="M224.03 127v9m0-4.5H224.44m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="138" text-anchor="end" fill="#abbcff" class="value">2.64</text>
+<text x="24" y="180">Search</text>
+<text x="24" y="204" fill="#7ee6bf" class="value">38% lower</text>
+<rect x="164" y="165" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="165" width="51.36" height="15" rx="4" fill="url(#bun)"/>
+<path d="M215.12 168v9m0-4.5H215.77m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="179" text-anchor="end" fill="#ffc487" class="value">2.25</text>
+<rect x="164" y="189" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="189" width="83.49" height="15" rx="4" fill="url(#node)"/>
+<path d="M246.94 192v9m0-4.5H247.87m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="203" text-anchor="end" fill="#abbcff" class="value">3.66</text>
+<text x="24" y="245">Transaction</text>
+<text x="24" y="269" fill="#7ee6bf" class="value">31% lower</text>
+<rect x="164" y="230" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="230" width="179.19" height="15" rx="4" fill="url(#bun)"/>
+<path d="M339.99 233v9m0-4.5H347.27m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="244" text-anchor="end" fill="#ffc487" class="value">7.86</text>
+<rect x="164" y="254" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="254" width="257.96" height="15" rx="4" fill="url(#node)"/>
+<path d="M418.05 257v9m0-4.5H424.00m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="268" text-anchor="end" fill="#abbcff" class="value">11.32</text>
+<text x="24" y="310">VM Bot</text>
+<text x="24" y="334" fill="#7ee6bf" class="value">23% lower</text>
+<rect x="164" y="295" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="295" width="132.27" height="15" rx="4" fill="url(#bun)"/>
+<path d="M294.59 298v9m0-4.5H302.87m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="309" text-anchor="end" fill="#ffc487" class="value">5.80</text>
+<rect x="164" y="319" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="319" width="172.57" height="15" rx="4" fill="url(#node)"/>
+<path d="M328.67 322v9m0-4.5H339.77m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="333" text-anchor="end" fill="#abbcff" class="value">7.57</text>
+</g>
+<g transform="translate(16 452)">
+<rect width="532" height="354" rx="16" fill="#20212e"/>
+<text x="24" y="39" class="title">Server memory</text>
+<text x="24" y="66" class="detail">working set, MiB</text>
+<text x="509" y="40" class="detail" text-anchor="end">↓ Lower is better</text>
+<path d="M24 82H508" stroke="#393949"/>
+<text x="24" y="115">Patient read</text>
+<text x="24" y="139" fill="#7ee6bf" class="value">85% lower</text>
+<rect x="164" y="100" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="100" width="36.33" height="15" rx="4" fill="url(#bun)"/>
+<path d="M199.42 103v9m0-4.5H201.13m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="114" text-anchor="end" fill="#ffc487" class="value">92.2</text>
+<rect x="164" y="124" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="124" width="242.37" height="15" rx="4" fill="url(#node)"/>
+<path d="M403.80 127v9m0-4.5H411.55m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="138" text-anchor="end" fill="#abbcff" class="value">615.4</text>
+<text x="24" y="180">Search</text>
+<text x="24" y="204" fill="#7ee6bf" class="value">85% lower</text>
+<rect x="164" y="165" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="165" width="38.67" height="15" rx="4" fill="url(#bun)"/>
+<path d="M201.57 168v9m0-4.5H204.33m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="179" text-anchor="end" fill="#ffc487" class="value">98.2</text>
+<rect x="164" y="189" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="189" width="255.17" height="15" rx="4" fill="url(#node)"/>
+<path d="M418.04 192v9m0-4.5H424.00m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="203" text-anchor="end" fill="#abbcff" class="value">647.9</text>
+<text x="24" y="245">Transaction</text>
+<text x="24" y="269" fill="#7ee6bf" class="value">83% lower</text>
+<rect x="164" y="230" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="230" width="44.39" height="15" rx="4" fill="url(#bun)"/>
+<path d="M200.10 233v9m0-4.5H209.57m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="244" text-anchor="end" fill="#ffc487" class="value">112.7</text>
+<rect x="164" y="254" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="254" width="255.32" height="15" rx="4" fill="url(#node)"/>
+<path d="M418.76 257v9m0-4.5H421.19m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="268" text-anchor="end" fill="#abbcff" class="value">648.3</text>
+<text x="24" y="310">VM Bot</text>
+<text x="24" y="334" fill="#7ee6bf" class="value">82% lower</text>
+<rect x="164" y="295" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="295" width="44.24" height="15" rx="4" fill="url(#bun)"/>
+<path d="M200.88 298v9m0-4.5H209.99m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="309" text-anchor="end" fill="#ffc487" class="value">112.3</text>
+<rect x="164" y="319" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="319" width="250.33" height="15" rx="4" fill="url(#node)"/>
+<path d="M412.33 322v9m0-4.5H420.08m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="333" text-anchor="end" fill="#abbcff" class="value">635.6</text>
+</g>
+<g transform="translate(562 452)">
+<rect width="532" height="354" rx="16" fill="#20212e"/>
+<text x="24" y="39" class="title">p95 latency</text>
+<text x="24" y="66" class="detail">milliseconds</text>
+<text x="509" y="40" class="detail" text-anchor="end">↓ Lower is better</text>
+<path d="M24 82H508" stroke="#393949"/>
+<text x="24" y="115">Patient read</text>
+<text x="24" y="139" fill="#7ee6bf" class="value">10% lower</text>
+<rect x="164" y="100" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="100" width="51.56" height="15" rx="4" fill="url(#bun)"/>
+<path d="M215.37 103v9m0-4.5H215.76m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="114" text-anchor="end" fill="#ffc487" class="value">92.3</text>
+<rect x="164" y="124" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="124" width="57.37" height="15" rx="4" fill="url(#node)"/>
+<path d="M221.28 127v9m0-4.5H221.64m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="138" text-anchor="end" fill="#abbcff" class="value">102.7</text>
+<text x="24" y="180">Search</text>
+<text x="24" y="204" fill="#7ee6bf" class="value">47% lower</text>
+<rect x="164" y="165" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="165" width="53.91" height="15" rx="4" fill="url(#bun)"/>
+<path d="M217.58 168v9m0-4.5H218.69m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="179" text-anchor="end" fill="#ffc487" class="value">96.5</text>
+<rect x="164" y="189" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="189" width="102.23" height="15" rx="4" fill="url(#node)"/>
+<path d="M265.66 192v9m0-4.5H266.36m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="203" text-anchor="end" fill="#abbcff" class="value">183.0</text>
+<text x="24" y="245">Transaction</text>
+<text x="24" y="269" fill="#7ee6bf" class="value">29% lower</text>
+<rect x="164" y="230" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="230" width="169.13" height="15" rx="4" fill="url(#bun)"/>
+<path d="M328.76 233v9m0-4.5H348.63m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="244" text-anchor="end" fill="#ffc487" class="value">302.8</text>
+<rect x="164" y="254" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="254" width="238.27" height="15" rx="4" fill="url(#node)"/>
+<path d="M395.88 257v9m0-4.5H424.00m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="268" text-anchor="end" fill="#abbcff" class="value">426.6</text>
+<text x="24" y="310">VM Bot</text>
+<text x="24" y="334" fill="#7ee6bf" class="value">27% lower</text>
+<rect x="164" y="295" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="295" width="119.17" height="15" rx="4" fill="url(#bun)"/>
+<path d="M279.71 298v9m0-4.5H318.59m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="309" text-anchor="end" fill="#ffc487" class="value">213.4</text>
+<rect x="164" y="319" width="260" height="15" rx="4" fill="#303141"/>
+<rect x="164" y="319" width="163.99" height="15" rx="4" fill="url(#node)"/>
+<path d="M324.80 322v9m0-4.5H330.62m0-4.5v9" stroke="#fff" stroke-width="1.5"/>
+<text x="508" y="333" text-anchor="end" fill="#abbcff" class="value">293.6</text>
+</g>
+<text x="40" y="841" class="detail">Medbun vs Node.js · Five-run medians · White marks show ranges · “Too close” means ranges overlap.</text>
+</g>
+</svg>

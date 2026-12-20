@@ -1,0 +1,8 @@
+Medplum 5.3.1 on Linux ARM64, GitHub-hosted ubuntu-24.04-arm
+Medbun image ghcr.io/yllaw/medbun@sha256:711b081f45f4ed02d321834fa62c03bc51c3eb97f37edf97e95bf79fcc6b9a9a
+Medbun checkout a0115e9ce20a6518bd4b065152d9f46e4021e37b
+Benchmark run https://github.com/yllaw/medbun/actions/runs/50561945559
+Memory 16324084 KiB
+Architecture:                            aarch64
+CPU(s):                                  4
+Model name:                              Neoverse-N2
