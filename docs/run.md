@@ -4,6 +4,22 @@ Use Docker with BuildKit, Compose v2 or later, and Bun 1.5.0. The benchmark cont
 
 Use native Linux AMD64 or ARM64 containers. Allow at least 4 GiB of available Docker memory for this project, plus memory for your other services.
 
+## Rehearse rollback
+
+Start with the pinned [Dockerfile](../Dockerfile) and a local Docker engine. No seed or running Medplum installation is required.
+
+```sh
+bun release.ts build
+docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
+bun rollback.ts
+```
+
+Each run creates its own Compose project, internal network, PostgreSQL volume, Redis instance and binary directory. It publishes no ports. The rehearsal starts the official Node image, creates a synthetic project, Patient, file and Bot, then applies the [migration override](../examples/compose.medbun.yaml). Medbun reads the original data, runs the Bot, uploads a file, writes an Observation and triggers a subscription.
+
+The original Node image must reopen the same data without a restore. The test compares file contents, resource IDs, the Observation value and Patient reference, the Bot result and the single completed Task. It checks the executable, image ID, health and clean exit at each step. The Task check covers the rehearsal window. Test delayed retries and failures separately.
+
+Look for `Rollback passed`. The command removes its own containers, network and database volume on exit. The synthetic files and JSON results stay under `artifacts/medbun-rollback-<id>/`. The release workflow requires this rehearsal on both architectures.
+
 ## Build and seed
 
 Use a disposable Docker environment and a fresh checkout for each release. The experiment reuses fixed container names, a database volume, and local files. Starting a new version can migrate an existing database. Never point these commands at a deployment. Run them from the repository root.

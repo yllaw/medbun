@@ -19,6 +19,7 @@ export function pins(text: string) {
     return values[0][1];
   }
   return {
+    MEDBUN_REVISION: pin('MEDBUN_REVISION', '[1-9][0-9]{0,8}'),
     BUN_IMAGE: pin('BUN_IMAGE', `oven/bun:${versionPattern}@${digestPattern}`),
     MEDPLUM_IMAGE: pin('MEDPLUM_IMAGE', `${server}:${versionPattern}@${digestPattern}`),
     MEDPLUM_COMMIT: pin('MEDPLUM_COMMIT', commitPattern),
@@ -30,13 +31,14 @@ export const PINNED = pins(readFileSync(dockerfile, 'utf8'));
 export const NODE_IMAGE = PINNED.MEDPLUM_IMAGE;
 export const MEDPLUM_VERSION = NODE_IMAGE.split('@')[0].split(':')[1];
 export const BUN_VERSION = PINNED.BUN_IMAGE.split('@')[0].split(':')[1];
+export const MEDBUN_REVISION = PINNED.MEDBUN_REVISION;
 export function imageTag(version: string) {
-  return `${version}-bun${BUN_VERSION}-bundled-aot`;
+  return `${version}-bun${BUN_VERSION}-r${MEDBUN_REVISION}`;
 }
 export const IMAGE = `medbun:${imageTag(MEDPLUM_VERSION)}`;
 
-export function run(cmd: string[], timeout?: number) {
-  const result = Bun.spawnSync(cmd, {cwd: ROOT, timeout, stdout: 'pipe', stderr: 'pipe'});
+export function run(cmd: string[], timeout?: number, env = Bun.env) {
+  const result = Bun.spawnSync(cmd, {cwd: ROOT, timeout, env, stdout: 'pipe', stderr: 'pipe'});
   if (!result.success) throw new Error(`${cmd.slice(0, 3).join(' ')} failed: ${result.stderr}${result.stdout}`);
   return result.stdout.toString().trim();
 }
@@ -142,12 +144,14 @@ export function checkServerVersion(version: string, release = MEDPLUM_VERSION, c
 export function checkLabels(labels: Record<string, string>) {
   if (labels['org.opencontainers.image.base.name'] !== NODE_IMAGE ||
       labels['org.opencontainers.image.revision'] !== PINNED.MEDPLUM_COMMIT ||
-      labels['io.medbun.bun'] !== PINNED.BUN_IMAGE) throw new Error('Published image does not match release pins');
+      labels['io.medbun.bun'] !== PINNED.BUN_IMAGE ||
+      labels['io.medbun.revision'] !== MEDBUN_REVISION) throw new Error('Image does not match release pins');
 }
 
 function build() {
   const result = Bun.spawnSync(['docker', 'build', '-t', IMAGE, '.'], {cwd: ROOT, stdout: 'inherit', stderr: 'inherit'});
   if (!result.success) throw new Error('Docker build failed');
+  checkLabels(JSON.parse(run(['docker', 'image', 'inspect', '-f', '{{json .Config.Labels}}', IMAGE])));
   const output = run(['docker', 'run', '--rm', '--network', 'none', '--entrypoint', 'bun', IMAGE, '-e',
     'import { MEDPLUM_VERSION } from "@medplum/core"; console.log(Bun.version, MEDPLUM_VERSION, Bun.which("node"))']);
   const [actual, version, node] = output.split(/\s+/);

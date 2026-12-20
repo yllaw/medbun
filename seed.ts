@@ -1,32 +1,8 @@
-import assert from 'node:assert/strict';
-import { assertObject, entries, observation, ok, resourceId, syntheticSecret, token } from './api.ts';
+import { assertObject, entries, observation, ok, resourceId } from './api.ts';
+import { createProject } from './fixture.ts';
 import { validateResponse } from './metrics.ts';
 
-const admin = await token();
-const project = await ok(admin, '/fhir/R4/Project/$init', { body: { resourceType: 'Parameters', parameter: [{ name: 'name', valueString: 'Synthetic Runtime Benchmark' }] } });
-assert.equal(project.resourceType, 'Project');
-const projectId = resourceId(project);
-await ok(admin, `/fhir/R4/Project/${projectId}`, { method: 'PUT', body: { ...project, features: ['bots', 'transaction-bundles'] } });
-const client = await ok(admin, `/admin/projects/${projectId}/client`, { body: { name: 'Synthetic benchmark client', secret: syntheticSecret } });
-const clientId = resourceId(client);
-const memberships = await ok(admin, `/fhir/R4/ProjectMembership?user=ClientApplication/${clientId}`);
-const matches = entries(memberships);
-assert.equal(matches.length, 1);
-const [match] = matches;
-assertObject(match);
-const membership = match.resource;
-assertObject(membership);
-await ok(admin, `/fhir/R4/ProjectMembership/${resourceId(membership)}`, { method: 'PUT', body: { ...membership, admin: true } });
-const accessToken = await token(clientId);
-
-// Upstream Bot initialization persists this trusted synthetic code as Binary resources.
-const code = 'exports.handler = async function () { const values = Array.from({ length: 100 }, (_, i) => i); return { ok: true, count: values.length, sum: values.reduce((a, b) => a + b, 0) }; };';
-const bot = await ok(admin, `/admin/projects/${projectId}/bot`, { body: {
-  name: 'Synthetic compatibility bot', runtimeVersion: 'vmcontext',
-  executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') },
-} });
-
-const botId = resourceId(bot);
+const { projectId, clientId, botId, accessToken } = await createProject();
 const patientIds: string[] = [];
 for (let offset = 0; offset < 500; offset += 50) {
   const entry = Array.from({ length: 50 }, (_, i) => ({

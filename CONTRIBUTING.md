@@ -6,6 +6,8 @@ Use `bun release.ts sync` to prepare a maintenance update. Inspect the Dockerfil
 
 Useful contributions include quiet Linux benchmark runs, automatic tracing compatibility, broader upstream regression coverage, and tests for streaming, WebSockets and queue retries.
 
+To ship a packaging change independently, increment the positive integer `MEDBUN_REVISION` in the Dockerfile and add a [changelog entry](CHANGELOG.md). This revision applies across supported Medplum versions. Release discovery works through missing tags one per run. Never reuse a published revision for different packaging. Check the tag with `bun release.ts image` and run the [rollback rehearsal](docs/run.md#rehearse-rollback) before submitting the change.
+
 Use Bun 1.5.0 and Docker Compose v2. The TypeScript checks, tests, and site builder run on Bun. The browser receives JavaScript compiled from TypeScript. The reference server uses the official Medplum image for comparison and rollback testing.
 
 Run the local checks before submitting a pull request.
@@ -20,6 +22,7 @@ for host in benchmarks/2026-12-18/paired benchmarks/2026-12-19/amd64 benchmarks/
   bun tools/benchmark-charts.ts --check "$host"
 done
 bun tools/verify-results.ts
+bun tools/bundled-results.ts --check
 ```
 
 For changes to release pins, build steps, or runtime configuration, run the native, smoke, and telemetry checks in [the run guide](docs/run.md). Record the results against the exact source revision. Review [production criteria](docs/self-hosting.md) before recommending a deployment. Do not include generated fixtures, local credentials, logs, patient data, or your `artifacts/` directory in a pull request.

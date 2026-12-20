@@ -9,7 +9,7 @@ https://github.com/yllaw/medbun/blob/main/docs/migration.md
 
 3. Find the matching image at https://github.com/yllaw/medbun/pkgs/container/medbun for linux/amd64 or linux/arm64. Check the org.opencontainers.image.base.name and org.opencontainers.image.revision labels against the running official image and health check. Pin both images by digest. Stop on a mismatch or missing release. Do not upgrade Medplum as part of this switch.
 
-4. Show me a minimal, reversible change to the server service, preflight checks and exact rollback commands. Preserve configuration arguments and let the image start Bun. For Compose, adapt https://github.com/yllaw/medbun/blob/main/examples/compose.medbun.yaml and pre-pull the image. Never run Medbun's benchmark or fixture scripts against my deployment.
+4. Show me a minimal, reversible change to the server service, preflight checks and exact rollback commands. Preserve configuration arguments and let the image start Bun. For Compose, adapt https://github.com/yllaw/medbun/blob/main/examples/compose.medbun.yaml and pre-pull the image. Run bun medbun.ts doctor from the matching Medbun release against the staging container and local candidate. Resolve failures before proceeding. Never run Medbun's benchmark or fixture scripts against my deployment.
 
 5. With my approval, drain staging traffic and jobs, then replace only the server. Verify Bun as PID 1, bun --version, unchanged Medplum revision and healthy dependencies. Test sign-in, a synthetic read and write, file retrieval, Bots or subscriptions, queue drain, logs, traces and latency.
 

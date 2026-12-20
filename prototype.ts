@@ -65,14 +65,18 @@ export async function start(engine: Runtime, cpus = '0.5', options: {profile?: b
   }
   const before = performance.now();
   run([...args, 'file:/prototype/server-config.json']);
-  const executable = run(['docker', 'inspect', '--format', '{{.Path}}', SERVER]);
+  return waitForHealth(SERVER, engine, before);
+}
+
+export async function waitForHealth(server: string, engine: Runtime, before = performance.now()) {
+  const executable = run(['docker', 'inspect', '--format', '{{.Path}}', server]);
   if (basename(executable) !== engine) throw new Error(`Expected ${engine} as PID 1, found ${executable}`);
   for (let attempt = 0; attempt < 600; attempt++) {
-    if (run(['docker', 'inspect', '--format', '{{.State.Running}}', SERVER]) !== 'true') {
-      const logs = Bun.spawnSync(['docker', 'logs', '--tail', '40', SERVER]);
+    if (run(['docker', 'inspect', '--format', '{{.State.Running}}', server]) !== 'true') {
+      const logs = Bun.spawnSync(['docker', 'logs', '--tail', '40', server]);
       throw new Error(`Server exited: ${logs.stdout}${logs.stderr}`);
     }
-    const probe = Bun.spawnSync(['docker', 'exec', SERVER, engine, '-e',
+    const probe = Bun.spawnSync(['docker', 'exec', server, engine, '-e',
       'fetch("http://localhost:8103/healthcheck").then(async r=>{if(!r.ok)process.exit(1);console.log(await r.text())}).catch(()=>process.exit(1))'],
       {timeout: 10_000});
     if (probe.success) {

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { buildSite } from './build_site.ts';
+import { IMAGE } from './release.ts';
 import { bundled } from './tools/bundled-results.ts';
 
 const archs = ['amd64', 'arm64'] as const;
@@ -27,6 +28,7 @@ test('build includes only the public assets and the exact migration prompt', asy
   const preview = page.match(/<pre id="migration-prompt">.*?<\/pre>/s)![0];
   expect(Bun.XML.parse(preview, { compact: false }).children).toEqual([prompt]);
   expect(page).toContain('data-copy="migration-prompt"');
+  expect(page).toContain(`docker pull ghcr.io/yllaw/${IMAGE}</code>`);
   expect(page).toContain('src="controls.js"');
   expect(Bun.file(`${output}/controls.js`).size).toBeGreaterThan(0);
   expect(await Bun.file(`${output}/sitemap.xml`).text()).toContain('<loc>https://medbun.org/</loc>');

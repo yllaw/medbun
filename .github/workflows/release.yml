@@ -78,6 +78,12 @@ jobs:
         run: |
           image=ghcr.io/yllaw/medbun
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker buildx imagetools inspect "$image:$TAG" 2>lookup.log; then
+            echo "Refusing to replace $image:$TAG"
+            exit 1
+          fi
+          cat lookup.log
+          grep -Eiq 'not found|manifest unknown|manifest_unknown|404' lookup.log
           sources=()
           for arch in amd64 arm64; do
             docker image load -i "tested-$arch/image.tar"
@@ -89,18 +95,41 @@ jobs:
             sources+=("$image@$digest")
             docker image rm "medbun:$TAG" "$image:$TAG-$arch"
           done
-          if docker buildx imagetools inspect "$image:$TAG" 2>lookup.log; then
-            echo "Refusing to replace $image:$TAG"
-            exit 1
-          fi
-          cat lookup.log
-          grep -Eiq 'not found|manifest unknown|manifest_unknown|404' lookup.log
           docker buildx imagetools create -t "$image:$TAG" "${sources[@]}"
           docker buildx imagetools inspect "$image:$TAG" --format '{{json .Manifest}}' > manifest.json
           jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' manifest.json
           digest=$(jq -er '.digest' manifest.json)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Published \`$image:$TAG\` as \`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+  release-notes:
+    needs: [discover, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: pins
+      - name: Record the tested image and resolved pins in a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.discover.outputs.tag }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          {
+            echo "Pin \`ghcr.io/yllaw/medbun@$DIGEST\` for Linux AMD64 and ARM64."
+            echo
+            echo "[Compatibility and rollback checks]($repo/actions/runs/$GITHUB_RUN_ID) · [Changelog]($repo/blob/$GITHUB_SHA/CHANGELOG.md) · [Staging guide]($repo/blob/$GITHUB_SHA/docs/migration.md)"
+            echo
+            echo '```'
+            grep '^ARG [A-Z0-9_]*=' Dockerfile
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" Dockerfile --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Medbun $TAG" --notes-file notes.md --latest=false
   benchmark:
     needs: [discover, publish]
     runs-on: ubuntu-24.04

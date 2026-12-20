@@ -150,18 +150,18 @@
       <div>
         <p class="eyebrow">Linux AMD64 <span> / </span> ARM64</p>
         <h2>Run Medplum on Bun</h2>
-        <p class="lead">Match your Medplum version and revision. Test the switch in staging and rehearse rollback to your original image before going live.</p>
+        <p class="lead">Choose a published revision that matches your Medplum server. Run <code>bun medbun.ts doctor</code> in staging and rehearse rollback to your original image.</p>
         <a class="button" href="https://github.com/yllaw/medbun/blob/main/docs/migration.md">Follow the migration guide <span aria-hidden="true">→</span></a>
       </div>
       <div class="install">
         <div class="terminal">
-          <code id="pull">docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-bundled-aot</code>
+          <code id="pull">docker pull ghcr.io/yllaw/@@IMAGE@@</code>
           <button data-copy="pull" hidden aria-label="Copy Docker command" title="Copy Docker command">
             <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v8q0 2 2 2"/></svg>
           </button>
           <span role="status" class="copy-status"></span>
         </div>
-        <a class="text-link" href="https://github.com/yllaw/medbun/pkgs/container/medbun">Browse Docker tags ↗</a>
+        <a class="text-link" href="https://github.com/yllaw/medbun/releases">Check published revisions and digests ↗</a>
         <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/docs/self-hosting.md">Production checklist ↗</a>
       </div>
     </section>
