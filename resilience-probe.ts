@@ -3,6 +3,9 @@ import { baseUrl, ok, resourceId, token } from './api.ts';
 import { uploadBinary, verifyBinary } from './binary.ts';
 import { createProject, triggerSubscription, waitForTask } from './fixture.ts';
 
+const requested = Bun.env.MEDBUN_BINARY_ENCODING;
+assert.ok(requested === 'identity' || requested === 'gzip' || requested === 'br', 'Unsupported Binary encoding');
+const encoding = requested;
 const { projectId, clientId, accessToken } = await createProject();
 const file = await uploadBinary(accessToken);
 const system = 'https://example.test/recovery';
@@ -31,7 +34,7 @@ async function write() {
 
 async function verify() {
   const access = await token(clientId);
-  await verifyBinary(access, file);
+  await verifyBinary(access, file, encoding);
   for (const [id, value] of committed) {
     const patient = await ok(access, '/fhir/R4/Patient/' + id);
     assert.equal(resourceId(patient), id);
@@ -78,7 +81,7 @@ for (const service of ['medplum-server', 'postgres', 'redis']) {
   const recoveryMs = Math.round(performance.now() - start);
   assert.equal(await write(), 'saved');
   await verify();
-  const report = { service, attempts, errors, duringOutage, recoveryMs,
+  const report = { service, encoding, attempts, errors, duringOutage, recoveryMs,
     verifiedWrites: committed.size, verifiedTasks: tasks.size };
   console.log(JSON.stringify(report));
   await Bun.write(prefix + '.json', JSON.stringify(report, null, 2));

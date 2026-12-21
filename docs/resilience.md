@@ -17,6 +17,19 @@ After each restart, writes must resume within 90 seconds. The client checks a se
 
 Finally, the test stops the server, dumps PostgreSQL and restores the dump into a new database. It copies the binary backup into a fresh directory, starts an empty Redis instance and brings Medbun back. The client repeats the read and subscription checks. Look for `Restored database, files and Task effects verified` in the output.
 
+## Check Binary transfer encoding
+
+The storage test requests `Accept-Encoding: identity` and checks that it received uncompressed bytes. To test a compressed transfer, select an encoding in the manual workflow or run one of these commands. The client requires the requested encoding and still checks the decoded length and SHA-256.
+
+```sh
+MEDBUN_BINARY_ENCODING=gzip bun resilience.ts
+MEDBUN_BINARY_ENCODING=br bun resilience.ts
+```
+
+**Known limitation on Medbun 5.3.1-bun1.5.0-r1.** After a restart on local Linux ARM64, the first Brotli download of a 262,161-byte synthetic Binary sometimes stalled. A separate probe stopped receiving compressed data at 262,144 bytes, even with automatic decompression disabled. The issue occurred with a host bind mount and a Docker volume. The same check completed with gzip and identity in these trials. The underlying cause is still open.
+
+Test the encodings your clients and proxy negotiate before rollout. If a download stalls, request identity for Binary reads and verify the full response before retrying with compression. A passing identity run provides no evidence about Brotli. The usual smoke and rollback checks keep the client's default negotiation.
+
 ## Read the results
 
 The script prints the path to `artifacts/medbun-resilience-*/evidence/`. Each service report counts attempts and errors during interruption and recovery. `duringOutage` counts attempts completed while the service was confirmed down. `recoveryMs` measures time from the client observing the start signal until the first successful write. The report also lists cumulative verified writes and Task effects.

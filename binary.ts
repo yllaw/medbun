@@ -20,10 +20,13 @@ export async function uploadBinary(access: string): Promise<BinaryFile> {
   return { id: resourceId(binary), size: bytes.length, sha256: Bun.CryptoHasher.hash('sha256', bytes, 'hex') };
 }
 
-export async function verifyBinary(access: string, file: BinaryFile) {
+export async function verifyBinary(access: string, file: BinaryFile, encoding?: 'identity' | 'gzip' | 'br') {
+  const headers = new Headers({ authorization: `Bearer ${access}`, accept: contentType });
+  if (encoding) headers.set('accept-encoding', encoding);
   const response = await fetch(`${endpoint}/${file.id}`, {
-    signal: AbortSignal.timeout(30_000), headers: { authorization: `Bearer ${access}`, accept: contentType },
+    signal: AbortSignal.timeout(30_000), headers,
   });
+  if (encoding) assert.equal(response.headers.get('content-encoding') ?? 'identity', encoding);
   await verifyBinaryResponse(response, file);
 }
 
