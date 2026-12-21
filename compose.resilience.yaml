@@ -1,0 +1,11 @@
+services:
+  redis:
+    command: [redis-server, --save, '', --appendonly, 'yes', --appendfsync, always]
+  traffic:
+    image: ${MEDBUN_IMAGE:?Run bun resilience.ts}
+    pull_policy: never
+    entrypoint: [bun, /prototype/resilience-probe.ts]
+    volumes:
+      - .:/prototype:ro
+      - ${RESILIENCE_EVIDENCE:?Run bun resilience.ts}:/evidence
+    networks: [isolated]

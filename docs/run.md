@@ -56,6 +56,10 @@ The original Node image must reopen the same data without a restore. Each runtim
 
 Look for `Rollback passed`. The command removes its own containers, network and database volume on exit. The synthetic files and JSON results stay under `artifacts/medbun-rollback-<id>/`. The release workflow requires this rehearsal on both architectures.
 
+## Test outages and restore a backup
+
+Run the [resilience rehearsal](resilience.md) to interrupt writes, recover each service, and verify a restored database and binary directory.
+
 ## Build and seed
 
 Use a disposable Docker environment and a fresh checkout for each release. The experiment reuses fixed container names, a database volume, and local files. Starting a new version can migrate an existing database. Never point these commands at a deployment. Run them from the repository root.
