@@ -1,37 +1,78 @@
-# Install the CLI and verify a release
+# Medbun CLI reference
 
-Start with the [migration guide](migration.md#2-match-the-medplum-release). The CLI embeds the Medplum source, official image, Bun image, and packaging revision from the Dockerfile in your checkout. For a published version, compare those pins with the Dockerfile attached to its GitHub release. The default branch can track a different version.
+[Install the CLI and rehearse a migration](migration.md). The standalone executable embeds the Dockerfile pins in the checkout used to build it. Rebuild with `bun install-cli.ts "$HOME/.local/bin"` when those pins change. Keep your previous executable until rollback is complete. To uninstall, remove the executable.
 
-## Build and install
+## Install for another release
 
-Use the pinned Bun version on the machine where you want to run the CLI. From the repository root, run
+The release workflow can resolve different Medplum pins from those on the default branch. Find the exact version on the [releases page](https://github.com/yllaw/medbun/releases). In a **fresh CLI checkout**, replace the checkout's Dockerfile with the Dockerfile attached to that release. Keep the current CLI sources. Older tags can predate the migration commands.
 
-```sh
-bun install-cli.ts "$HOME/.local/bin"
-export PATH="$HOME/.local/bin:$PATH"
-medbun --version
-```
-
-The optional directory defaults to `~/.local/bin`. The installer checks the compiled version before replacing `medbun` in that directory. The executable runs outside the checkout without a separate Bun installation. Rerun the installer after changing pins. To uninstall, remove that executable.
-
-## Find and verify the image
+For example, with GitHub CLI and the Bun version from the chosen tag, run the following in an empty parent directory. Replace the tag with your match. Stop on failure.
 
 ```sh
 set -e
-MEDBUN_IMAGE=$(medbun release)
-export MEDBUN_IMAGE
-docker pull "$MEDBUN_IMAGE"
-medbun verify --image "$MEDBUN_IMAGE"
-medbun doctor --container "$SERVER_ID" --url "$BASE_URL"
+tag=5.3.1-bun1.5.0-r2
+git clone https://github.com/yllaw/medbun.git "medbun-$tag"
+cd "medbun-$tag"
+gh release download "$tag" --repo yllaw/medbun --pattern Dockerfile --clobber
+bun install-cli.ts "$HOME/.local/bin"
+"$HOME/.local/bin/medbun" --version
+"$HOME/.local/bin/medbun" release
 ```
 
-Set `SERVER_ID` and `BASE_URL` as described in the [staging guide](migration.md#1-protect-your-data-and-rollback-image). For a file-based deployment, add the [doctor configuration flag](migration.md#3-check-the-staging-server).
+Check that the printed tag matches your choice. Do not mix an older Dockerfile with a newer release digest. Keep your staging project on the original runtime if the lookup fails.
 
-- `medbun release` reads the public GitHub release for the embedded tag. It prints the immutable GHCR index reference if all release pins match.
-- `medbun verify` also requires the exact repository digest in Docker's local image metadata and compares the image labels. It uses `--image`, then `MEDBUN_IMAGE`, then the published digest reference. A local source build generally has no matching registry digest. Use doctor for those builds.
-- `medbun doctor` checks staging readiness using local Docker metadata and the health endpoint. It does not contact GitHub.
+## Commands
 
-Add `--json` for automation. A successful release lookup returns `reference`. Verification also returns `verified: true`. Exit code 1 means the check failed, including a network error or GitHub rate limit. Exit code 2 means invalid arguments. No CLI command pulls an image, edits your configuration or starts a deployment.
+| Command | Effect |
+| --- | --- |
+| `medbun --version` | Print the packaged Medplum, Bun, and Medbun revision tag. |
+| `medbun release` | Read the stable GitHub release for that tag. Print the immutable GHCR index reference after checking the pins. |
+| `medbun verify --image REFERENCE` | Compare the local repository digest and OCI labels with the release. |
+| `medbun doctor` | Check the selected Compose project, local images, health, storage, and configuration before replacement. |
+| `medbun switch --dry-run` | Run preflight and validate the proposed Bun override without saving it. |
+| `medbun switch --yes` | Record rollback details, replace only the server, and wait for readiness. |
+| `medbun status` | Report the running image, runtime, dependency health, storage, and rollback availability. |
+| `medbun verify` | Check the running server, release identity, health, FHIR metadata, storage, and restart count without writing records. |
+| `medbun verify --synthetic --disposable` | Run the complete write, restart, and rollback rehearsal in a new, isolated Docker Compose project. |
+| `medbun rollback --dry-run` | Check the original digest and recovery plan. |
+| `medbun rollback --yes` | Select the original official digest and health check. Verify the restored server. |
+
+## Compose selection
+
+Use these flags with doctor, switch, verify, rollback, or status. Never add selectors to a disposable rehearsal.
+
+| Flag | Default |
+| --- | --- |
+| `-f`, `--file` | Original Compose files. Repeat in order. Without flags, use the shell's `COMPOSE_FILE` or a standard Compose file and its override. |
+| `-p`, `--project`, `--project-name` | Project name from Compose. |
+| `--env-file` | Compose environment file. Repeat in order. |
+| `--service` | One service named `medplum-server` or using the official server image. |
+| `--port` | Internal HTTP port from the server configuration, otherwise 8103. |
+
+Use the same flags and original environment each time. The CLI stores the selected override and a private rollback record under `.medbun/PROJECT/SERVICE/` beside the first Compose file. It checks fingerprints of the original configuration and mounts. It does not save a copy of your environment. Keep the original Compose files and mounted settings available. Use a local Docker engine with one server replica, UID 1000, and either `env` or one bind-mounted `file:` configuration.
+
+If you run `medbun verify` outside a Compose directory, it checks the local image using `MEDBUN_IMAGE` or the published digest. Pass `--image` to select that behavior explicitly.
+
+The initial preflight uses public GitHub release metadata. New releases include a JSON block with the Medplum version and Git revision, official image, Medbun reference, Bun version, tested platform digests, check results, and Actions run ID. Older releases use the verified Dockerfile pins and index digest. Rollback uses the recorded identity and local official image without contacting GitHub.
+
+## Output and exit codes
+
+Add `--json` for automation. Compose commands return `passed` and `checks`. Each check has a `status` of `pass`, `warn`, or `fail` and a safe `message`. Human output uses PASS, WARNING, and BLOCKED. The release command returns `reference`. Image verification also returns `verified`.
+
+If an interrupted switch or rollback leaves the wrong runtime active, `medbun verify` reports BLOCKED and exits with code 1. Use `medbun status` to check which runtime is running. Repeat the intended switch or rollback, then verify again.
+
+Exit 0 means the checks passed, with possible warnings. Exit 1 means a check or operation failed. Exit 2 means the command line was invalid.
+
+## Inspect a local build
+
+For the original container-only preflight, supply a local candidate and the health endpoint. Use this mode for local builds without a published digest.
+
+```sh
+SERVER_ID=$(docker compose ps -q medplum-server)
+medbun doctor --container "$SERVER_ID" --url http://localhost:8103 --image "$MEDBUN_IMAGE"
+```
+
+For a `file:` argument, add `--config /local/path/to/server.json` with a matching copy of the mounted JSON. This mode checks Docker metadata and the supplied health endpoint. The managed switch always requires the published image and reruns its own Compose checks.
 
 ## Recover an interrupted release
 

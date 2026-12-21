@@ -51,6 +51,24 @@ function* panels(arch: string, rows: Rows, maxima: number[]) {
   }
 }
 
+async function migrationPage() {
+  const guide = await Bun.file(`${import.meta.dir}/docs/migration.md`).text();
+  const template = await Bun.file(`${site}/docs.html.in`).text();
+  const base = 'https://github.com/yllaw/medbun/blob/main/docs/';
+  let command = 0;
+  const html = Bun.markdown.html(guide, { headings: { ids: true } })
+    .replace(/href="([^"]+)"/g, (_, href) => `href="${new URL(href, base).href}"`)
+    .replace(/<pre><code class="language-sh">([^]+?)<\/code><\/pre>/g, (_, code) => {
+      const id = 'command-' + ++command;
+      return `<div class="snippet"><pre><code id="${id}">${code}</code></pre>
+        <button hidden data-copy="${id}" aria-label="Copy commands ${command}">Copy</button>
+        <span role="status" class="copy-status"></span></div>`;
+    });
+  const sections = [...html.matchAll(/<h2 id="([^"]+)">([^<]+)<\/h2>/g)]
+    .map(([, id, title]) => `<a href="#${id}">${title}</a>`).join('\n');
+  return template.replace('@@SECTIONS@@', sections).replace('@@GUIDE@@', () => html);
+}
+
 export async function buildSite(output: string) {
   if (existsSync(output) && readdirSync(output).length) throw new Error('Use an empty or new output directory');
   const [amd64, arm64] = await Promise.all([readRows(`${release}/amd64`), readRows(`${release}/arm64`)]);
@@ -75,6 +93,7 @@ export async function buildSite(output: string) {
   for (const asset of assets) copyFileSync(`${site}/${asset}`, `${output}/${asset}`);
   await Bun.write(`${output}/controls.js`, bundle.outputs[0]);
   await Bun.write(`${output}/index.html`, page);
+  await Bun.write(`${output}/docs/index.html`, await migrationPage());
   const article = await Bun.file(`${site}/aot.html.in`).text();
   const [x86, arm] = await Promise.all([bundled('amd64'), bundled('arm64')]);
   const results = [x86, arm].map(({aot, jit}, i) => {

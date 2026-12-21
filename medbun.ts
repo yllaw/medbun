@@ -1,40 +1,30 @@
-import { posix } from 'node:path';
+import { containerFormat, imageFormat, mountAt, type Check, type Container, type Image } from './docker.ts';
 import { parseArgs } from 'node:util';
 import { checkLabels, checkServerVersion, IMAGE, MEDBUN_REVISION, NODE_IMAGE } from './release.ts';
 import { lookupImage, tag, verifyImage } from './published.ts';
+import { composeFiles, migrate } from './migration.ts';
+import { synthetic } from './synthetic.ts';
 
-const help = `Usage: medbun doctor [options]
+const help = `Usage: medbun doctor | status | verify [Compose options] [--json]
+       medbun switch | rollback [Compose options] (--dry-run | --yes) [--json]
+       medbun verify --synthetic --disposable [--json]
        medbun release [--json]
-       medbun verify [--image REFERENCE] [--json]
+       medbun verify --image REFERENCE [--json]
+       medbun doctor [--container NAME_OR_ID] [--url BASE_URL] [--image REFERENCE] [--config PATH]
+       medbun --version
 
-Use --version to print the pinned Medbun tag.
-The release command prints the published digest for this build. The verify
-command also checks the local Docker image and its labels against the release.
+Run from the original Compose directory. Pull the digest from medbun release first.
+  -f, --file PATH          Original Compose file, repeat in merge order
+  -p, --project NAME       Compose project name (also --project-name)
+  --env-file PATH          Compose environment file, repeat in merge order
+  --service NAME           Single server service, detected from the image by default
+  --port NUMBER            Internal HTTP port, detected from env or mounted JSON
+  --dry-run                Preview without writing or replacing containers
+  --yes                    Confirm server-only replacement after draining jobs and traffic
+  --json                   Print a machine-readable report
 
-Doctor checks a running Node server before a staging switch. It reads Docker
-metadata and GETs /healthcheck. No command pulls or replaces images.
-
-  --container NAME_OR_ID   Default: one running Compose medplum-server
-  --url BASE_URL           Default: http://localhost:8103
-  --image REFERENCE        Local candidate. Defaults to MEDBUN_IMAGE or ${IMAGE}
-  --config PATH            Local copy of the JSON mounted for a file: argument
-  --json                   Print a machine-readable report`;
-
-type Check = { status: 'pass' | 'warn' | 'fail'; message: string };
-type Container = {
-  running: boolean; image: string; entrypoint: string[]; cmd: string[] | null; cwd: string;
-  storage?: string; mounts: { Type: string; Destination: string; RW: boolean }[];
-};
-type Image = {
-  id: string; digests: string[]; os: string; arch: string; entrypoint: string[]; cwd: string;
-  labels: Record<string, string>;
-};
-
-const containerFormat = `{"running":{{json .State.Running}},"image":{{json .Image}},
-"entrypoint":{{json .Config.Entrypoint}},"cmd":{{json .Config.Cmd}},"cwd":{{json .Config.WorkingDir}},
-"mounts":{{json .Mounts}}{{range .Config.Env}}{{if eq (index (split . "=") 0) "MEDPLUM_BINARY_STORAGE"}},"storage":{{json .}}{{end}}{{end}}}`;
-const imageFormat = `{"id":{{json .Id}},"digests":{{json .RepoDigests}},"os":{{json .Os}},"arch":{{json .Architecture}},
-"entrypoint":{{json .Config.Entrypoint}},"cwd":{{json .Config.WorkingDir}},"labels":{{json .Config.Labels}}}`;
+Doctor, status and ordinary verify are read-only. Synthetic verification creates
+and removes a separate disposable project. Never point it at an existing stack.`;
 
 const system = {
   docker(...args: string[]) {
@@ -51,12 +41,6 @@ const system = {
     return (await Bun.file(file).json()).binaryStorage;
   },
 };
-
-function mountAt(server: Container, path: string) {
-  const target = posix.resolve(server.cwd, path);
-  return server.mounts.filter(({ Destination }) => target === Destination || target.startsWith(Destination + '/'))
-    .sort((a, b) => b.Destination.length - a.Destination.length)[0];
-}
 
 async function configuration(server: Container, file: string | undefined, io: typeof system): Promise<Check> {
   const source = server.cmd?.length === 1 ? server.cmd[0] : '';
@@ -164,48 +148,79 @@ export async function doctor(options: Options, io = system) {
   return { passed: !checks.some(c => c.status === 'fail'), checks };
 }
 
+type Result = { passed: boolean; checks: Check[] };
+
+function print(report: Result, json?: boolean) {
+  if (json) console.log(JSON.stringify(report));
+  else {
+    if ('project' in report) {
+      const r = report as Awaited<ReturnType<typeof migrate>>;
+      console.log(`${r.project}/${r.service}  ${r.runtime ?? 'unknown'} ${r.runtimeVersion ?? ''}  linux/${r.architecture ?? '?'}`);
+      if (r.medplum) console.log(`Medplum ${r.medplum}  ${r.revision}`);
+      if (r.image) console.log(r.image);
+      if (r.reference && r.reference !== r.image) console.log('Candidate ' + r.reference);
+      const health = (value?: boolean) => value === undefined ? '?' : value ? 'ok' : 'failed';
+      console.log(`Server ${health(r.server)}  PostgreSQL ${health(r.postgres)}  Redis ${health(r.redis)}  FHIR ${health(r.capability)}`);
+      console.log(`Binary ${r.storage ?? '?'}  Restarts ${r.restarts ?? '?'}  Rollback ${r.rollback ? 'available' : 'not recorded'}`);
+      if (r.override) console.log('Compose override ' + r.override);
+    }
+    const labels = { pass: 'PASS', warn: 'WARNING', fail: 'BLOCKED' };
+    for (const { status, message } of report.checks) console.log(`[${labels[status]}] ${message}`);
+  }
+  process.exitCode = report.passed ? 0 : 1;
+}
+
 if (import.meta.main) {
   try {
     const [command, ...args] = Bun.argv.slice(2);
-    const { values } = parseArgs({ args, options: {
-      container: { type: 'string' }, url: { type: 'string' },
-      image: { type: 'string' }, config: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+    const { values: v } = parseArgs({ args, options: {
+      container: { type: 'string' }, url: { type: 'string' }, image: { type: 'string' }, config: { type: 'string' },
+      file: { type: 'string', short: 'f', multiple: true }, project: { type: 'string', short: 'p' },
+      'project-name': { type: 'string' }, 'env-file': { type: 'string', multiple: true },
+      service: { type: 'string' }, port: { type: 'string' }, 'dry-run': { type: 'boolean' }, yes: { type: 'boolean' },
+      synthetic: { type: 'boolean' }, disposable: { type: 'boolean' },
+      json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     } });
-    if (command === '--help' || command === '-h' || values.help) {
+    const targeting = v.file || v.project || v['project-name'] || v['env-file'] || v.service || v.port;
+    const legacy = v.container || v.config || v.url;
+    const write = v.yes || v['dry-run'];
+    if (Object.values(v).flat().includes('') || v.project && v['project-name'] ||
+        v.port && (!/^\d+$/.test(v.port) || Number(v.port) < 1 || Number(v.port) > 65535) ||
+        write && (v.yes && v['dry-run'] || command !== 'switch' && command !== 'rollback')) throw new Error();
+    if (command === '--help' || command === '-h' || v.help) {
       console.log(help);
     } else if (command === '--version' && args.length === 0) {
       console.log(tag);
-    } else if (command === 'release' || command === 'verify') {
-      if (values.container !== undefined || values.config !== undefined || values.url !== undefined ||
-          (command === 'release' && values.image !== undefined) || values.image === '') throw new Error('Unexpected flag');
+    } else if (v.synthetic || v.disposable) {
+      if (command !== 'verify' || !v.synthetic || !v.disposable || targeting || legacy || v.image) throw new Error();
+      print(await synthetic(), v.json);
+    } else if (command === 'release' || command === 'verify' && (v.image || !targeting && !composeFiles().length)) {
+      if (targeting || legacy || command === 'release' && v.image) throw new Error();
       try {
         const reference = await lookupImage();
         if (command === 'verify') {
-          const image = values.image ?? Bun.env.MEDBUN_IMAGE ?? reference;
+          const image = v.image ?? Bun.env.MEDBUN_IMAGE ?? reference;
           verifyImage(JSON.parse(system.docker('image', 'inspect', '--format', imageFormat, '--', image)), reference);
         }
         const report = command === 'verify' ? { reference, verified: true } : { reference };
-        console.log(values.json ? JSON.stringify(report) : reference);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Release verification failed';
-        if (values.json) console.log(JSON.stringify({ error: message, verified: false }));
-        else console.error(message);
+        console.log(v.json ? JSON.stringify(report) : reference);
+      } catch {
+        const error = 'Check the published release, local image digest and labels for ' + tag + '.';
+        if (v.json) console.log(JSON.stringify({ error, verified: false }));
+        else console.error(error);
         process.exitCode = 1;
       }
-    } else {
-      const url = new URL(values.url ?? 'http://localhost:8103');
-      if (command !== 'doctor' || values.container === '' || values.image === '' || values.config === '' ||
-          !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-        throw new Error('Invalid command or URL');
-      }
+    } else if (command === 'doctor' && (legacy || v.image || !targeting && !composeFiles().length)) {
+      const url = new URL(v.url ?? 'http://localhost:8103');
+      if (targeting || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
       url.pathname = url.pathname.replace(/(\/healthcheck)?\/?$/, '/healthcheck');
-      const report = await doctor({ ...values, url, image: values.image ?? Bun.env.MEDBUN_IMAGE ?? IMAGE });
-      if (values.json) console.log(JSON.stringify(report));
-      else {
-        for (const { status, message } of report.checks) console.log(`[${status.toUpperCase()}] ${message}`);
-        console.log(report.passed ? 'Preflight passed. Rehearse the switch in staging.' : 'Preflight failed. Resolve blockers before switching.');
-      }
-      process.exitCode = report.passed ? 0 : 1;
+      print(await doctor({ ...v, url, image: v.image ?? Bun.env.MEDBUN_IMAGE ?? IMAGE }), v.json);
+    } else {
+      if (legacy || v.image || !['switch', 'rollback', 'verify', 'doctor', 'status'].includes(command)) throw new Error();
+      print(await migrate(command as Parameters<typeof migrate>[0], {
+        project: v.project ?? v['project-name'], service: v.service, file: v.file, envFile: v['env-file'],
+        port: v.port, dryRun: v['dry-run'], yes: v.yes,
+      }), v.json);
     }
   } catch {
     console.error(help);

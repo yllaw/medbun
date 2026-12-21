@@ -5,7 +5,8 @@
 ## Self-hosting
 
 - [Migration prompt](https://medbun.org/llm.txt): Copy this prompt into a coding agent for a staging rehearsal.
-- [Migration and rollback](https://github.com/yllaw/medbun/blob/main/docs/migration.md)
+- [Migration and rollback](https://medbun.org/docs/)
+- [CLI reference](https://github.com/yllaw/medbun/blob/main/docs/cli.md)
 - [Production checklist](https://github.com/yllaw/medbun/blob/main/docs/self-hosting.md)
 - [Versioned Docker images](https://github.com/yllaw/medbun/pkgs/container/medbun)
 

@@ -132,3 +132,21 @@ test('verify requires both the published repository digest and matching runtime 
   expect(() => verifyImage({ ...image, labels: {} }, reference)).toThrow();
   expect(() => verifyImage({ ...image, digests: null }, reference)).toThrow();
 });
+
+test('the release publishes verified compatibility metadata and still resolves older releases', () => {
+  const block = body.match(/```json\n([^]+?)\n```/);
+  expect(block).toBeTruthy();
+  const data = JSON.parse(block![1]);
+  expect(data).toEqual({
+    medplum: PINNED.MEDPLUM_IMAGE.split(':')[1].split('@')[0],
+    revision: PINNED.MEDPLUM_COMMIT,
+    official: PINNED.MEDPLUM_IMAGE,
+    reference,
+    bun: PINNED.BUN_IMAGE.split(':')[1].split('@')[0],
+    platforms: tested,
+    checks: { compatibility: 'passed', rollback: 'passed', run: origin.id },
+  });
+  expect(publishedImage({ ...notes, body: body.replace(block![0], '') })).toBe(reference);
+  expect(() => publishedImage({ ...notes, body: body.replace('passed', 'failed') })).toThrow();
+  expect(() => publishedImage({ ...notes, body: body.replace(tested.arm64, 'wrong') })).toThrow();
+});

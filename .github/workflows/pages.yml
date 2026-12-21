@@ -3,6 +3,7 @@ on:
   pull_request:
     paths: &website
       - 'site/**'
+      - 'docs/migration.md'
       - 'Dockerfile'
       - 'release.ts'
       - 'benchmarks/**'

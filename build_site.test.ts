@@ -22,7 +22,7 @@ afterAll(() => rmSync(directory, { recursive: true }));
 
 test('build includes only the public assets and the exact migration prompt', async () => {
   expect(readdirSync(output).sort()).toEqual([
-    'aot', 'apple-touch-icon.png', 'controls.js', 'index.html', 'llm.txt', 'llms.txt', 'mark.svg', 'medbun-share.png', 'sitemap.xml', 'style.css',
+    'aot', 'apple-touch-icon.png', 'controls.js', 'docs', 'index.html', 'llm.txt', 'llms.txt', 'mark.svg', 'medbun-share.png', 'sitemap.xml', 'style.css',
   ]);
   expect(await Bun.file(`${output}/llms.txt`).text()).toContain('https://medbun.org/llm.txt');
   const prompt = await Bun.file(`${output}/llm.txt`).text();
@@ -35,6 +35,20 @@ test('build includes only the public assets and the exact migration prompt', asy
   expect(Bun.file(`${output}/controls.js`).size).toBeGreaterThan(0);
   expect(await Bun.file(`${output}/sitemap.xml`).text()).toContain('<loc>https://medbun.org/</loc>');
   expect(page).not.toMatch(/@@\w+@@/);
+});
+
+test('the docs page renders the migration guide with working navigation and copyable commands', async () => {
+  const docs = await Bun.file(`${output}/docs/index.html`).text();
+  expect(page).toContain('href="/docs/"');
+  expect(docs).toContain('rel="canonical" href="https://medbun.org/docs/"');
+  expect(await Bun.file(`${output}/sitemap.xml`).text()).toContain('<loc>https://medbun.org/docs/</loc>');
+  for (const command of ['doctor', 'switch --dry-run', 'switch --yes', 'verify --synthetic --disposable', 'status', 'rollback --yes']) {
+    expect(docs).toContain('medbun ' + command);
+  }
+  expect(docs).toContain('data-copy="command-1"');
+  expect(docs).toContain('https://github.com/yllaw/medbun/blob/main/examples/compose.medbun.yaml');
+  expect(docs).not.toMatch(/@@\w+@@|href="(?!https:|#|\/)/);
+  for (const [, id] of docs.matchAll(/href="#([^"]+)"/g)) expect(docs).toContain(`id="${id}"`);
 });
 
 test('link previews and icons use the published HTTPS assets and correct dimensions', async () => {

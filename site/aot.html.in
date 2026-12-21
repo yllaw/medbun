@@ -50,7 +50,7 @@
     <p>Before timing, an authenticated FHIR search carried an incoming trace through HTTP and Express to PostgreSQL and Redis. Both machines exported 28 connected spans, including a query with Medplum’s row-count attribute. We disabled telemetry export and profiling during timing.</p>
     <h2>How to interpret the numbers</h2>
     <p>Six runtime orders, 16 clients, half a CPU and 2 GiB per server. We restored the seeded database between trials and warmed each workload. All 270,000 measured requests passed. This comparison used the experimental bundle that informed the release. Shared runners and synthetic data limit how closely it predicts your deployment.</p>
-    <p><a href="https://github.com/yllaw/medbun/actions/runs/50457276456">Workflow run ↗</a> · <a href="https://github.com/yllaw/medbun/tree/main/benchmarks/2026-12-19-bundled">Measurements and method ↗</a> · <a href="/#migration">Migration guide →</a></p>
+    <p><a href="https://github.com/yllaw/medbun/actions/runs/50457276456">Workflow run ↗</a> · <a href="https://github.com/yllaw/medbun/tree/main/benchmarks/2026-12-19-bundled">Measurements and method ↗</a> · <a href="/docs/">Migration guide →</a></p>
   </main>
 </body>
 </html>
