@@ -46,7 +46,7 @@
     <a href="./" class="brand" aria-label="Medbun home"><img src="mark.svg" width="39" height="37" alt="">med<span>bun</span></a>
     <nav aria-label="Main">
       <a href="#benchmarks">Benchmarks</a>
-      <a href="#migration">Migration</a>
+      <a href="/docs/">Docs</a>
       <a class="star" href="https://github.com/yllaw/medbun" aria-label="Star on GitHub">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5L7 14.5l-5-5 7-1Z"/></svg>
         <span>Star on GitHub</span>
@@ -62,7 +62,7 @@
         <p class="lead release-highlight"><a href="#benchmarks">@@RELEASE_HIGHLIGHT@@</a></p>
         <div class="agent" id="agent">
           <div class="actions">
-            <a class="button" href="https://github.com/yllaw/medbun/blob/main/docs/migration.md">Migration guide <span aria-hidden="true">→</span></a>
+            <a class="button" href="/docs/">Migration guide <span aria-hidden="true">→</span></a>
             <button data-copy="migration-prompt" hidden>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v8q0 2 2 2"/></svg>
               Copy migration prompt
@@ -153,8 +153,8 @@
       <div>
         <p class="eyebrow">Linux AMD64 <span> / </span> ARM64</p>
         <h2>Run Medplum on Bun</h2>
-        <p class="lead">Choose a published revision that matches your Medplum server. Run <code>bun medbun.ts doctor</code> in staging and rehearse rollback to your original image.</p>
-        <a class="button" href="https://github.com/yllaw/medbun/blob/main/docs/migration.md">Follow the migration guide <span aria-hidden="true">→</span></a>
+        <p class="lead">Choose a published revision that matches your Medplum server. Run <code>medbun doctor</code> in staging, preview the switch, and rehearse rollback to your original image.</p>
+        <a class="button" href="/docs/">Follow the migration guide <span aria-hidden="true">→</span></a>
       </div>
       <div class="install">
         <div class="terminal">

@@ -1,7 +1,7 @@
 # ![Medbun, the Medplum FHIR server on Bun](docs/assets/medbun.svg)
 
 <p align="center">
-  <a href="docs/migration.md"><strong>Migration guide</strong></a> ·
+  <a href="https://medbun.org/docs/"><strong>Migration docs</strong></a> ·
   <a href="https://medbun.org/#agent"><strong>Copy migration prompt</strong></a> ·
   <a href="https://medbun.org/llm.txt"><strong>llm.txt</strong></a>
 </p>
@@ -73,7 +73,7 @@ bun release.ts build
 bun release.ts image
 ```
 
-- **Already running Medplum?** Run `bun medbun.ts doctor` against your staging server after building the image. For a pulled image, pass `--image` with its local reference. The [switch and rollback guide](docs/migration.md#3-check-the-staging-server) covers file-based configuration, storage checks and the Compose override.
+- **Already running Medplum?** Use the [five-minute quickstart](docs/migration.md) for a published image. It covers custom Compose projects, Binary storage, and rollback. For a local source build, use [the container checks](docs/cli.md#inspect-a-local-build).
 - **Want to test rollback locally?** Run `bun rollback.ts` after building and pulling the matching official image. The [rehearsal](docs/run.md#rehearse-rollback) creates a separate synthetic stack and tests Node, Medbun and the original Node image against the same data.
 - **Starting from scratch?** [Run a local comparison](docs/run.md) with 500 synthetic Patients and 10,000 Observations. The included Compose project uses fixed test credentials and disposable storage.
 
@@ -88,7 +88,22 @@ medbun --version
 MEDBUN_IMAGE=$(medbun release) && docker pull "$MEDBUN_IMAGE" && medbun verify --image "$MEDBUN_IMAGE"
 ```
 
-The CLI reads the matching GitHub release and verifies the local Docker digest and runtime labels. [Choose the right pins and run the staging checks](docs/cli.md) before deploying.
+In your existing staging Compose directory, run the read-only checks.
+
+```sh
+medbun doctor
+medbun switch --dry-run
+```
+
+[Protect Binary files](docs/migration.md#protect-binary-files) and drain traffic and jobs before switching. Use the same CLI build for rollback.
+
+```sh
+medbun switch --yes
+medbun verify
+medbun status
+```
+
+Drain again and run `medbun rollback --yes` to restore the original Node image. For an isolated write test, run `medbun verify --synthetic --disposable`. See the [CLI reference](docs/cli.md) for flags and JSON output.
 
 ## What stays upstream
 

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Switch Medplum to Bun | Medbun docs</title>
+  <meta name="description" content="Check storage, switch a self-hosted Medplum server to Bun with Docker Compose, verify the result, and roll back to the official Node.js image.">
+  <link rel="canonical" href="https://medbun.org/docs/">
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/controls.js" defer></script>
+</head>
+<body class="docs">
+  <header class="wrap">
+    <a href="/" class="brand" aria-label="Medbun home"><img src="/mark.svg" width="39" height="37" alt="">med<span>bun</span></a>
+    <nav aria-label="Main">
+      <a href="/#agent">Agent prompt</a>
+      <a href="https://github.com/yllaw/medbun">GitHub ↗</a>
+    </nav>
+  </header>
+  <main class="wrap guide">
+    <aside>
+      <p class="eyebrow">On this page</p>
+      <nav aria-label="On this page">@@SECTIONS@@</nav>
+      <a class="text-link" href="https://github.com/yllaw/medbun/blob/main/docs/cli.md">CLI reference ↗</a>
+    </aside>
+    <article>
+      <p class="eyebrow">Documentation <span>/</span> Docker Compose</p>
+      @@GUIDE@@
+    </article>
+  </main>
+  <footer class="wrap">
+    <p>Medbun is an independent open-source project.</p>
+    <a href="https://github.com/yllaw/medbun/blob/main/docs/migration.md">View source ↗</a>
+    <a href="#switch-medplum-to-bun">Back to top ↑</a>
+  </footer>
+</body>
+</html>
