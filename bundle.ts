@@ -1,3 +1,8 @@
+import { ServerResponse } from 'node:http';
+import { brotliWrite } from './brotli.ts';
+
+ServerResponse.prototype.write = brotliWrite(ServerResponse.prototype.write);
+
 // Bundled imports bypass OpenTelemetry's require hooks. Apply its stock patches
 // to the same module instances the server will use, before loading the server.
 // The upstream SDK owns export, propagation and the response hooks.

@@ -58,7 +58,7 @@ The [previous release run](benchmarks/2026-12-19-release/REPORT.md) used a diffe
 
 ## Run Medplum on Bun
 
-Choose a [published release](https://github.com/yllaw/medbun/releases) for Linux AMD64 or ARM64. Match the Medplum version and revision you already run. This command pulls the image used in the benchmarks above.
+Choose a [published release](https://github.com/yllaw/medbun/releases) for Linux AMD64 or ARM64. Match the Medplum version and revision you already run. The benchmark image below can stall on Brotli downloads. For Brotli support, choose a release with the [r2 fix](docs/resilience.md#check-binary-transfer-encoding) or build from source.
 
 ```sh
 docker pull ghcr.io/yllaw/medbun:5.3.1-bun1.5.0-r1

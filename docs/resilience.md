@@ -19,21 +19,23 @@ Finally, the test stops the server, dumps PostgreSQL and restores the dump into 
 
 ## Check Binary transfer encoding
 
-The storage test requests `Accept-Encoding: identity` and checks that it received uncompressed bytes. To test a compressed transfer, select an encoding in the manual workflow or run one of these commands. The client requires the requested encoding and still checks the decoded length and SHA-256.
+Automatic [Resilience runs](../.github/workflows/resilience.yml) request Brotli on both architectures. Local and manual runs default to identity. When testing compression, the client requests the compressed file first, then repeats the read with identity. It verifies the encoding, decoded length and SHA-256 on both reads. Select an encoding in the manual workflow or run one of these commands.
 
 ```sh
 MEDBUN_BINARY_ENCODING=gzip bun resilience.ts
 MEDBUN_BINARY_ENCODING=br bun resilience.ts
 ```
 
-**Known limitation on Medbun 5.3.1-bun1.5.0-r1.** After a restart on local Linux ARM64, the first Brotli download of a 262,161-byte synthetic Binary sometimes stalled. A separate probe stopped receiving compressed data at 262,144 bytes, even with automatic decompression disabled. The issue occurred with a host bind mount and a Docker volume. The same check completed with gzip and identity in these trials. The underlying cause is still open.
+**Brotli on Medbun r1.** On Linux ARM64 the first download after a restart could stall at 262,144 compressed bytes. Bun 1.5.0 sometimes signaled backpressure with an empty HTTP buffer. The compression middleware paused with 36 bytes left and waited for a `drain` event that never arrived. If you still use r1, request identity for Binary reads until you can upgrade.
 
-Test the encodings your clients and proxy negotiate before rollout. If a download stalls, request identity for Binary reads and verify the full response before retrying with compression. A passing identity run provides no evidence about Brotli. The usual smoke and rollback checks keep the client's default negotiation.
+Starting with r2, [Medbun continues the Brotli stream](../brotli.ts) in that empty-buffer state. It still waits for queued bytes to drain. The [rollback rehearsal](run.md#rehearse-rollback) checks Brotli and normal negotiation on the same file after each runtime switch.
 
 ## Read the results
+
+**PostgreSQL shutdown during writes.** If the rehearsal fails at `postgres-recovered`, check the server logs for an uncaught `57P01` (administrative shutdown). On Linux ARM64, stopping PostgreSQL during concurrent Patient writes caused the official Medplum 5.3.1 image and Medbun r1 and r2 to exit with status 1, even with compression disabled. The rehearsal leaves this failure visible. For planned maintenance, drain writes and stop the server before stopping PostgreSQL. In staging, verify that your supervisor brings the server back after an unexpected database outage.
 
 The script prints the path to `artifacts/medbun-resilience-*/evidence/`. Each service report counts attempts and errors during interruption and recovery. `duringOutage` counts attempts completed while the service was confirmed down. `recoveryMs` measures time from the client observing the start signal until the first successful write. The report also lists cumulative verified writes and Task effects.
 
 A timeout leaves the outcome of that unacknowledged write unknown. The test checks completed queue effects and fresh deliveries. It cannot establish whether in-flight jobs survive a crash, whether late retries occur, or how long a production restore takes. Use your own staging data volumes, routing and backup procedures to measure recovery objectives.
 
-The [Resilience workflow](../.github/workflows/resilience.yml) runs each Monday, on request, and on pull requests that change the rehearsal. Each runner uploads the JSON reports without the database or binary files.
+The Resilience workflow runs each Monday, on request, and on pull requests that change the rehearsal, server packaging or Brotli handling. Each runner uploads the JSON reports without the database or binary files.

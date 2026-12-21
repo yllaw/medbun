@@ -4,6 +4,10 @@ on:
     paths:
       - 'resilience*.ts'
       - 'binary.ts'
+      - 'brotli.ts'
+      - 'bundle.ts'
+      - 'Dockerfile'
+      - '.dockerignore'
       - 'compose.resilience.yaml'
       - '.github/workflows/resilience.yml'
   schedule:
@@ -34,7 +38,7 @@ jobs:
         run: bun release.ts build
       - name: Restart Medbun and its dependencies during synthetic traffic
         env:
-          MEDBUN_BINARY_ENCODING: ${{ inputs.encoding || 'identity' }}
+          MEDBUN_BINARY_ENCODING: ${{ inputs.encoding || 'br' }}
         run: bun resilience.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

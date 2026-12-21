@@ -35,6 +35,7 @@ async function write() {
 async function verify() {
   const access = await token(clientId);
   await verifyBinary(access, file, encoding);
+  if (encoding !== 'identity') await verifyBinary(access, file, 'identity');
   for (const [id, value] of committed) {
     const patient = await ok(access, '/fhir/R4/Patient/' + id);
     assert.equal(resourceId(patient), id);
