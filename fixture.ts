@@ -69,7 +69,7 @@ export async function triggerSubscription(projectId: string, accessToken: string
   return resourceId(patient);
 }
 
-export function completedTask(bundle: Record<string, unknown>) {
+function singleTask(bundle: Record<string, unknown>) {
   if (typeof bundle.total === 'number') assert.ok(bundle.total <= 1, 'Subscription produced duplicate Tasks');
   const tasks = bundle.entry;
   if (!tasks || (Array.isArray(tasks) && !tasks.length)) return;
@@ -79,20 +79,32 @@ export function completedTask(bundle: Record<string, unknown>) {
   assertObject(task);
   assertObject(task.resource);
   assert.equal(task.resource.resourceType, 'Task');
-  if (task.resource.status === 'in-progress') return;
-  assert.equal(task.resource.status, 'completed');
-  return resourceId(task.resource);
+  return task.resource;
 }
 
-export async function waitForTask(accessToken: string, marker: string, timeoutSeconds = 30) {
+export function pendingTask(bundle: Record<string, unknown>, patientId: string) {
+  const task = singleTask(bundle);
+  if (!task) return;
+  assert.partialDeepStrictEqual(task, { status: 'in-progress', for: { reference: `Patient/${patientId}` } });
+  return resourceId(task);
+}
+
+export function completedTask(bundle: Record<string, unknown>) {
+  const task = singleTask(bundle);
+  if (!task || task.status === 'in-progress') return;
+  assert.equal(task.status, 'completed');
+  return resourceId(task);
+}
+
+export async function waitForTask(accessToken: string, marker: string, timeoutSeconds = 30, read = completedTask) {
   const deadline = performance.now() + timeoutSeconds * 1000;
   while (performance.now() < deadline) {
     const result = await ok(accessToken, `/fhir/R4/Task?identifier=https://example.test/worker|${marker}&_count=2`);
-    const task = completedTask(result);
+    const task = read(result);
     if (task) return task;
     await Bun.sleep(300);
   }
-  throw new Error(`Subscription did not complete the expected Task within ${timeoutSeconds} seconds`);
+  throw new Error(`Subscription did not reach the expected Task state within ${timeoutSeconds} seconds`);
 }
 
 export function verifyRetryHistory(history: unknown, taskId: string, patientId: string) {

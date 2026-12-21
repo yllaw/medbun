@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { verifyBinaryResponse } from './binary.ts';
-import { completedTask, verifyRetryHistory } from './fixture.ts';
+import { completedTask, pendingTask, verifyRetryHistory } from './fixture.ts';
 import { checkNotification } from './websocket.ts';
 
 test('Binary reads reject truncation, changed bytes and the wrong media type', async () => {
@@ -33,6 +33,17 @@ test('a WebSocket event must follow binding and match the subscription, focus an
   expect(() => checkNotification(event, 'Subscription/other', marker, 'test')).toThrow();
   expect(() => checkNotification(message('event-notification', 'Patient/other'), reference, marker, 'test')).toThrow();
   expect(() => checkNotification(event, reference, { ...marker, value: 'other' }, 'test')).toThrow();
+});
+
+test('replacement requires one unfinished Task for the original Patient before stopping the worker', () => {
+  const task = { resourceType: 'Task', id: 'first', status: 'in-progress', for: { reference: 'Patient/test' } };
+  const entry = [{ resource: task }];
+  expect(pendingTask({ entry: [] }, 'test')).toBeUndefined();
+  expect(pendingTask({ entry }, 'test')).toBe('first');
+  expect(() => pendingTask({ entry }, 'other')).toThrow();
+  expect(() => pendingTask({ entry, total: 2 }, 'test')).toThrow('duplicate');
+  expect(() => pendingTask({ entry: [...entry, ...entry] }, 'test')).toThrow('duplicate');
+  expect(() => pendingTask({ entry: [{ resource: { ...task, status: 'completed' } }] }, 'test')).toThrow();
 });
 
 test('retry evidence requires the original Task to transition from in-progress to completed for the same Patient', () => {
