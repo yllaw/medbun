@@ -7,7 +7,7 @@ bun release.ts build
 bun resilience.ts
 ```
 
-The [rehearsal](../resilience.ts) creates a uniquely named Compose project with synthetic data, an internal network and no published ports. Redis uses an append-only file for this test. The script stops services only in this project. It removes its containers and volumes on exit.
+The default run is strict. If the server exits during a dependency outage, it stays down and the run fails. The [rehearsal](../resilience.ts) creates a uniquely named Compose project with synthetic data, an internal network and no published ports. Redis uses an append-only file for this test. The script stops services only in this project. It removes its containers and volumes on exit.
 
 ## What to expect
 
@@ -15,7 +15,21 @@ A separate client creates Patients throughout three planned interruptions. The t
 
 After each restart, writes must resume within 90 seconds. The client checks a second write, signs in again, compares every acknowledged Patient with its original identifier, and checks a Binary by length, media type and SHA-256. It triggers a new queued subscription and looks up all the Task markers again. Each must still have one completed Task with the original ID. The host checks server, PostgreSQL and Redis health.
 
-Finally, the test stops the server, dumps PostgreSQL and restores the dump into a new database. It copies the binary backup into a fresh directory, starts an empty Redis instance and brings Medbun back. The client repeats the read and subscription checks. Look for `Restored database, files and Task effects verified` in the output.
+Finally, the test stops the server, dumps PostgreSQL and restores the dump into a new database. It copies the binary backup into a fresh directory, starts an empty Redis instance and brings Medbun back. Recreating the services can change the server address, so the synthetic client uses a [one-second DNS cache](https://bun.com/docs/runtime/networking/dns). The client repeats the read and subscription checks. Look for `Restored database, files and Task effects verified` in the output.
+
+## Test supervised recovery
+
+Build the image above, then run the same drill with Docker supervising the server.
+
+```sh
+MEDBUN_BINARY_ENCODING=br bun resilience.ts --supervised
+```
+
+The [Compose override](../examples/compose.supervised.yaml) enables an init process and sets `restart: on-failure:10` on `medplum-server` only. Docker can retry a nonzero exit up to ten times. A clean exit or a hung process does not trigger this [restart policy](https://docs.docker.com/engine/containers/start-containers-automatically/).
+
+While PostgreSQL is down, the rehearsal checks whether the server exited. If it stayed up, the rehearsal sends `SIGUSR2` inside its disposable container to force an exit. Docker must restart the same container. The client must still resume writes within 90 seconds and verify the saved data after recovery and restore.
+
+To try the policy in staging, add `-f examples/compose.supervised.yaml` after your existing Compose files. Review the effective `medplum-server` configuration before applying it. The override replaces any existing restart policy. If your orchestrator already manages restarts, test its policy instead. The failure injection belongs only to the isolated rehearsal.
 
 ## Check Binary transfer encoding
 
@@ -32,10 +46,17 @@ Starting with r2, [Medbun continues the Brotli stream](../brotli.ts) in that emp
 
 ## Read the results
 
-**PostgreSQL shutdown during writes.** If the rehearsal fails at `postgres-recovered`, check the server logs for an uncaught `57P01` (administrative shutdown). On Linux ARM64, stopping PostgreSQL during concurrent Patient writes caused the official Medplum 5.3.1 image and Medbun r1 and r2 to exit with status 1, even with compression disabled. The rehearsal leaves this failure visible. For planned maintenance, drain writes and stop the server before stopping PostgreSQL. In staging, verify that your supervisor brings the server back after an unexpected database outage.
+**PostgreSQL shutdown during writes.** If the rehearsal fails at `postgres-recovered`, check the server logs for an uncaught `57P01` (administrative shutdown). On Linux ARM64, stopping PostgreSQL during concurrent Patient writes caused the official Medplum 5.3.1 image and Medbun r1 and r2 to exit with status 1, even with compression disabled. The strict test leaves this failure visible. For planned maintenance, drain writes and stop the server before stopping PostgreSQL. In staging, verify that your supervisor brings the server back after an unexpected database outage.
 
-The script prints the path to `artifacts/medbun-resilience-*/evidence/`. Each service report counts attempts and errors during interruption and recovery. `duringOutage` counts attempts completed while the service was confirmed down. `recoveryMs` measures time from the client observing the start signal until the first successful write. The report also lists cumulative verified writes and Task effects.
+The script prints the path to `artifacts/medbun-resilience-*/evidence/`. In a supervised run, open `supervision.json` to see the server start times, exit codes and restart count.
+
+- `observed` means the server exited on its own. The test requires exit code 1 and a log entry for an uncaught PostgreSQL administrative shutdown.
+- `injected` means the server was still running and the test forced an exit. Expect code 140 for the signal. This confirms the restart mechanism works even when the database shutdown race does not occur.
+
+If the [Docker event history](https://docs.docker.com/reference/cli/docker/system/events/) is incomplete, the rehearsal fails because it cannot account for each restart. Use a quiet Docker host for the drill.
+
+Each service report counts attempts and errors during interruption and recovery. `duringOutage` counts attempts completed while the service was confirmed down. `recoveryMs` measures time from the client observing the start signal until the first successful write. The report also lists cumulative verified writes and Task effects.
 
 A timeout leaves the outcome of that unacknowledged write unknown. The test checks completed queue effects and fresh deliveries. It cannot establish whether in-flight jobs survive a crash, whether late retries occur, or how long a production restore takes. Use your own staging data volumes, routing and backup procedures to measure recovery objectives.
 
-The Resilience workflow runs each Monday, on request, and on pull requests that change the rehearsal, server packaging or Brotli handling. Each runner uploads the JSON reports without the database or binary files.
+The Resilience workflow runs each Monday, on request, and on pull requests that change the rehearsal, server packaging or Brotli handling. Each architecture runs strict and supervised jobs separately. Each job uploads the JSON reports without the database or binary files.

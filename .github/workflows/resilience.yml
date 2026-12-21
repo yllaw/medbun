@@ -9,6 +9,7 @@ on:
       - 'Dockerfile'
       - '.dockerignore'
       - 'compose.resilience.yaml'
+      - 'examples/compose.supervised.yaml'
       - '.github/workflows/resilience.yml'
   schedule:
     - cron: '35 4 * * 1'
@@ -23,10 +24,14 @@ permissions:
   contents: read
 jobs:
   recovery:
+    name: ${{ matrix.mode.name }} (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        mode:
+          - { name: recovery, args: '' }
+          - { name: supervised, args: '--supervised' }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     steps:
@@ -39,10 +44,10 @@ jobs:
       - name: Restart Medbun and its dependencies during synthetic traffic
         env:
           MEDBUN_BINARY_ENCODING: ${{ inputs.encoding || 'br' }}
-        run: bun resilience.ts
+        run: bun resilience.ts ${{ matrix.mode.args }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: recovery-${{ matrix.runner }}
+          name: ${{ matrix.mode.name }}-${{ matrix.runner }}
           path: artifacts/medbun-resilience-*/evidence/*.json
           if-no-files-found: warn

@@ -3,7 +3,11 @@ import { chmodSync, cpSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARTIFACTS, waitForHealth } from './prototype.ts';
 import { checkLabels, IMAGE, run } from './release.ts';
+import { checkRestarts, verifySupervision, watchServer } from './resilience-supervision.ts';
 
+const args = Bun.argv.slice(2);
+const supervised = args.length === 1 && args[0] === '--supervised';
+assert.ok(!args.length || supervised, 'Usage: bun resilience.ts [--supervised]');
 const image = JSON.parse(run(['docker', 'image', 'inspect', '--format', '{{json .}}', IMAGE]));
 checkLabels(image.Config.Labels);
 const project = 'medbun-resilience-' + crypto.randomUUID();
@@ -19,7 +23,14 @@ const env = { ...Bun.env, ROLLBACK_STORAGE: storage, RESILIENCE_EVIDENCE: eviden
 
 function compose(...args: string[]) {
   return run(['docker', 'compose', '-p', project, '-f', 'compose.yaml', '-f', 'compose.rollback.yaml',
-    '-f', 'examples/compose.medbun.yaml', '-f', 'compose.resilience.yaml', ...args], 180_000, env);
+    '-f', 'examples/compose.medbun.yaml', '-f', 'compose.resilience.yaml',
+    ...(supervised ? ['-f', 'examples/compose.supervised.yaml'] : []), ...args], 180_000, env);
+}
+
+function stopCleanly(service: string, id: string) {
+  compose('stop', '-t', '60', service);
+  assert.equal(run(['docker', 'inspect', '-f', '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}', id]),
+    'exited 0 false', service + ' failed to stop cleanly');
 }
 
 async function untilSignal(name: string) {
@@ -39,22 +50,34 @@ try {
   assert.equal(run(['docker', 'inspect', '-f', '{{.Image}}', server]), image.Id);
   await waitForHealth(server, 'bun');
   compose('up', '-d', 'traffic');
+  let restarts = 0;
   for (const service of ['medplum-server', 'postgres', 'redis']) {
     await untilSignal(service + '-ready');
     console.log('Stopping ' + service + ' under traffic');
     const id = compose('ps', '-q', service);
-    compose('stop', '-t', '60', service);
-    assert.equal(run(['docker', 'inspect', '-f', '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}', id]),
-      'exited 0 false', service + ' failed to stop cleanly');
+    if (supervised) checkRestarts(server, restarts);
+    const outage = supervised && service === 'postgres' ? watchServer(server, project, evidence) : undefined;
+    stopCleanly(service, id);
     await Bun.write(join(evidence, service + '-down'), '');
     await untilSignal(service + '-observed');
-    compose('start', service);
-    await Bun.write(join(evidence, service + '-started'), '');
-    await untilSignal(service + '-recovered');
-    await waitForHealth(server, 'bun');
+    outage?.interruptIfRunning();
+    let report;
+    try {
+      compose('start', service);
+      await Bun.write(join(evidence, service + '-started'), '');
+      await untilSignal(service + '-recovered');
+      await waitForHealth(server, 'bun');
+    } finally {
+      report = outage?.record();
+    }
+    if (report) {
+      verifySupervision(report);
+      restarts = report.restarts;
+    }
   }
   console.log('Restoring a quiescent backup into a fresh database and binary directory');
-  compose('stop', '-t', '60', 'medplum-server');
+  stopCleanly('medplum-server', server);
+  if (supervised) checkRestarts(server, restarts);
   const pg = (...args: string[]) => compose('exec', '-T', 'postgres', ...args);
   pg('pg_dump', '-U', 'prototype', '-Fc', '-f', '/tmp/backup.dump', 'medplum');
   pg('createdb', '-U', 'prototype', '-T', 'template0', 'restored');
@@ -74,6 +97,8 @@ try {
   await Bun.write(join(evidence, 'restored'), '');
   const client = compose('ps', '-aq', 'traffic');
   assert.equal(run(['docker', 'wait', client], 120_000), '0', 'Traffic validation failed');
+  stopCleanly('medplum-server', server);
+  if (supervised) checkRestarts(server, 0);
   console.log('Recovery verified. Evidence in ' + evidence);
 } catch (error) {
   console.log(compose('logs', '--tail', '45', 'medplum-server'));

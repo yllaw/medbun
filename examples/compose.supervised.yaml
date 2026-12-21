@@ -1,0 +1,4 @@
+services:
+  medplum-server:
+    init: true
+    restart: "on-failure:10"

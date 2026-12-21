@@ -6,6 +6,7 @@ services:
     pull_policy: never
     entrypoint: [bun, /prototype/resilience-probe.ts]
     environment:
+      BUN_CONFIG_DNS_TIME_TO_LIVE_SECONDS: "1"
       MEDBUN_BINARY_ENCODING: ${MEDBUN_BINARY_ENCODING:-identity}
     volumes:
       - .:/prototype:ro
