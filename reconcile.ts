@@ -70,7 +70,7 @@ function nextStep(tag: string, notes: Notes | undefined, body: string, sha: stri
   return notes.draft ? 'publish' : 'done';
 }
 
-export function reconcile(tag: string, command = run) {
+export function reconcile(tag: string, command = run, delay = Bun.sleepSync) {
   assert.ok(tag && /^\d+\.\d+\.\d+-bun\d+\.\d+\.\d+-r[1-9]\d*$/.test(tag), 'Invalid release tag');
   const artifact = 'publication-' + tag;
   const api = (path: string) => JSON.parse(command(['gh', 'api', 'repos/' + repository + '/' + path], 30_000));
