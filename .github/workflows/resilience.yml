@@ -1,0 +1,44 @@
+name: Resilience
+on:
+  pull_request:
+    paths:
+      - 'resilience*.ts'
+      - 'binary.ts'
+      - 'compose.resilience.yaml'
+      - '.github/workflows/resilience.yml'
+  schedule:
+    - cron: '35 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      encoding:
+        description: Binary response encoding
+        type: choice
+        options: [identity, gzip, br]
+        default: identity
+permissions:
+  contents: read
+jobs:
+  recovery:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bun
+      - name: Build the pinned Medbun image
+        run: bun release.ts build
+      - name: Restart Medbun and its dependencies during synthetic traffic
+        env:
+          MEDBUN_BINARY_ENCODING: ${{ inputs.encoding || 'identity' }}
+        run: bun resilience.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: recovery-${{ matrix.runner }}
+          path: artifacts/medbun-resilience-*/evidence/*.json
+          if-no-files-found: warn
