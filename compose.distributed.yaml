@@ -1,0 +1,46 @@
+x-medbun: &medbun
+  image: ${MEDBUN_IMAGE:?Run bun distributed.ts}
+  pull_policy: never
+  command: ["file:/scenario/server.json"]
+  stop_grace_period: 60s
+  cpus: 2
+  mem_limit: 2g
+  networks: [isolated]
+  extra_hosts: ["server=127.0.0.1"]
+  volumes:
+    - ./api.ts:/probe/api.ts:ro
+    - ./binary.ts:/probe/binary.ts:ro
+    - ./fixture.ts:/probe/fixture.ts:ro
+    - ./distributed-probe.ts:/probe/distributed-probe.ts:ro
+    - ${DISTRIBUTED_DIR:?Run bun distributed.ts}:/scenario:ro
+  environment:
+    AWS_ENDPOINT_URL_S3: http://storage:8333
+    AWS_REGION: us-east-1
+    AWS_EC2_METADATA_DISABLED: "true"
+    AWS_ACCESS_KEY_ID: synthetic
+    AWS_SECRET_ACCESS_KEY: synthetic-local-only
+
+services:
+  blue: *medbun
+  green: *medbun
+  storage:
+    image: chrislusf/seaweedfs:4.58@sha256:f26673b1a6c7545d8b68f70513ebe07b71d2c5d1173357039e5b679bcb5ea168
+    entrypoint: [weed]
+    command: [mini, -dir=/data, -bucket=medbun, -s3.domainName=storage, -admin.ui=false]
+    cpus: 1
+    mem_limit: 1g
+    environment:
+      AWS_ACCESS_KEY_ID: synthetic
+      AWS_SECRET_ACCESS_KEY: synthetic-local-only
+    networks:
+      isolated:
+        aliases: [medbun.storage]
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8333/status]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  isolated:
+    name: ${COMPOSE_PROJECT_NAME}-isolated
