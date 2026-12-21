@@ -17,7 +17,7 @@ const body = releaseBody(tag, index, tested, file, origin);
 const notes = { body, tag_name: tag, target_commitish: origin.head_sha, draft: false, prerelease: false };
 const reference = registry + '@' + index.digest;
 
-test('resume publication after each interruption without rebuilding or pushing the image', () => {
+function publication({ interrupt = false } = {}) {
   const changes: string[] = [];
   const assets: { name: string; digest: string }[] = [];
   const releases: (typeof notes & { assets: typeof assets })[] = [];
@@ -56,8 +56,14 @@ test('resume publication after each interruption without rebuilding or pushing t
       releases[0].draft = false;
     } else throw new Error('Unexpected mutation');
     changes.push(subcommand);
-    throw new Error('Interrupted after ' + subcommand);
+    if (interrupt) throw new Error('Interrupted after ' + subcommand);
+    return '';
   };
+  return { command, changes, assets, releases };
+}
+
+test('resume publication after each interruption without rebuilding or pushing the image', () => {
+  const { command, changes, assets, releases } = publication({ interrupt: true });
   for (const stage of ['create', 'upload', 'edit']) {
     expect(() => reconcile(tag, command)).toThrow('Interrupted after ' + stage);
   }
@@ -71,6 +77,26 @@ test('resume publication after each interruption without rebuilding or pushing t
   releases[0].body = body;
   assets[0].digest = tested.arm64;
   expect(() => reconcile(tag, command)).toThrow();
+});
+
+test('stale release listings after each write never repeat a mutation', () => {
+  const { command, changes, releases } = publication();
+  const stale: string[] = [];
+  reconcile(tag, args => {
+    if (args[1] === 'release' && !changes.includes(args[2])) stale.push('[[]]', JSON.stringify([releases]));
+    if (args.at(-1)?.endsWith('/releases?per_page=100') && stale.length) return stale.shift()!;
+    return command(args);
+  }, () => {});
+  expect(changes).toEqual(['create', 'upload', 'edit']);
+  expect(releases[0].draft).toBe(false);
+});
+
+test('stop if a new draft never appears in the release list', () => {
+  const { command, changes } = publication();
+  expect(() => reconcile(tag, args =>
+    args.at(-1)?.endsWith('/releases?per_page=100') ? '[[]]' : command(args), () => {}))
+    .toThrow('Release did not converge');
+  expect(changes).toEqual(['create']);
 });
 
 test('recovery requires retained evidence from the main release workflow', () => {
