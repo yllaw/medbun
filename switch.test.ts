@@ -141,6 +141,28 @@ test('switch and rollback converge without replacing neighbors, even offline', a
   }
 });
 
+for (const command of ['switch', 'rollback'] as const) {
+  test(`verify blocks the wrong runtime after an interrupted ${command}`, async () => {
+    const { options, io, flags, mutations } = staging();
+    if (command === 'rollback') expect((await migrate('switch', options, io)).passed).toBeTrue();
+
+    flags.interrupt = true;
+    expect((await migrate(command, options, io)).passed).toBeFalse();
+    flags.interrupt = false;
+
+    const attempts = mutations.length;
+    const verify = () => migrate('verify', { file: options.file, project: options.project }, io);
+    const result = await verify();
+    expect(result.runtime).toBe(command === 'switch' ? 'node' : 'bun');
+    expect(result.passed).toBeFalse();
+    expect(result.checks.some(check => check.status === 'fail')).toBeTrue();
+    expect(mutations).toHaveLength(attempts);
+
+    expect((await migrate(command, options, io)).passed).toBeTrue();
+    expect((await verify()).passed).toBeTrue();
+  });
+}
+
 test('rollback recovers failed starts and a missing container after an interruption', async () => {
   for (const missing of [true, false]) {
     const { options, io, flags, server } = staging();
