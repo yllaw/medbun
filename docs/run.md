@@ -58,7 +58,7 @@ Look for `Rollback passed`. The command removes its own containers, network and 
 
 ## Test outages and restore a backup
 
-Run the [resilience rehearsal](resilience.md) to interrupt writes, recover each service, and verify a restored database and binary directory.
+Run the [resilience rehearsal](resilience.md) to interrupt writes, recover each service, and verify a restored database and binary directory. Use [supervised recovery](resilience.md#test-supervised-recovery) to check that Docker restarts the server during a PostgreSQL outage.
 
 ## Build and seed
 
