@@ -2,3 +2,17 @@ services:
   medplum-server:
     image: ${MEDBUN_IMAGE:?Set MEDBUN_IMAGE to the tag printed by bun release.ts image}
     pull_policy: never
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - >-
+          fetch("http://127.0.0.1:8103/healthcheck").then(async r=>{
+          const h=await r.json();
+          process.exit(r.ok&&h.ok&&h.postgres&&h.redis?0:1)
+          }).catch(()=>process.exit(1))
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s

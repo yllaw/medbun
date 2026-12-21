@@ -26,7 +26,7 @@ function render(image?: string) {
   );
 }
 
-test('the migration override changes only the server image and pull policy', () => {
+test('the migration override changes only the server image, pull policy and runtime probe', () => {
   const original = render();
   expect(original.success, original.stderr.toString()).toBeTrue();
   const expected = JSON.parse(original.stdout.toString());
@@ -34,7 +34,12 @@ test('the migration override changes only the server image and pull policy', () 
   Object.assign(expected.services['medplum-server'], { image, pull_policy: 'never' });
   const result = render(image);
   expect(result.success, result.stderr.toString()).toBeTrue();
-  expect(JSON.parse(result.stdout.toString())).toEqual(expected);
+  const actual = JSON.parse(result.stdout.toString());
+  const probe = actual.services['medplum-server'].healthcheck;
+  expect(probe.test.slice(0, 3)).toEqual(['CMD', 'bun', '-e']);
+  expect(probe.test[3]).toContain('/healthcheck');
+  expected.services['medplum-server'].healthcheck = probe;
+  expect(actual).toEqual(expected);
 });
 
 test('a missing image fails before the server is replaced', () => {

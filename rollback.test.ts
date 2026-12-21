@@ -13,7 +13,7 @@ test('a subscription must produce one completed task', () => {
   expect(() => completedTask({ entry: [{ resource: { ...task.resource, status: 'failed' } }] })).toThrow();
 });
 
-test('the rehearsal isolates storage and changes only the server image and pull policy', () => {
+test('the rehearsal isolates storage and changes only the server image, pull policy and health check', () => {
   function render(project: string, override: boolean) {
     const result = Bun.spawnSync(['docker', 'compose', '-p', project, '-f', 'compose.yaml', '-f', 'compose.rollback.yaml',
       ...(override ? ['-f', 'examples/compose.medbun.yaml'] : []), 'config', '--format', 'json'], {
@@ -30,6 +30,9 @@ test('the rehearsal isolates storage and changes only the server image and pull 
   const server = original.services['medplum-server'];
   expect(server.image).toBe(NODE_IMAGE);
   expect(server.volumes).toContainEqual(expect.objectContaining({ target: '/tmp/prototype-binary', source: '/tmp/rehearsal-a' }));
-  Object.assign(server, { image: IMAGE, pull_policy: 'never' });
+  Object.assign(server, { image: IMAGE, pull_policy: 'never', healthcheck: {
+    test: ['CMD', 'bun', '-e', expect.stringContaining('127.0.0.1:8103/healthcheck')],
+    interval: '5s', timeout: '5s', retries: 12, start_period: '1m0s',
+  } });
   expect(render('rehearsal-a', true)).toEqual(original);
 });
