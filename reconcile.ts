@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { registry, repository } from './published.ts';
+import { compatibility, registry, repository } from './published.ts';
 import { imageTag, PINNED, pins, run } from './release.ts';
 
 const digest = /^sha256:[0-9a-f]{64}$/;
@@ -52,6 +52,7 @@ export function releaseBody(tag: string, index: ImageIndex, tested: Record<strin
     'Pin `' + registry + '@' + index.digest + '` for Linux AMD64 and ARM64.', '',
     '[Compatibility and rollback checks](' + repo + '/actions/runs/' + origin.id + ') · ' +
     '[Changelog](' + source + '/CHANGELOG.md) · [Staging guide](' + source + '/docs/migration.md)', '',
+    '```json', JSON.stringify(compatibility(testedPins, registry + '@' + index.digest, tested, origin.id), null, 2), '```', '',
     '```', ...file.split('\n').filter(line => /^ARG [A-Z0-9_]+=/.test(line)), '```',
   ].join('\n');
 }
@@ -59,7 +60,8 @@ export function releaseBody(tag: string, index: ImageIndex, tested: Record<strin
 function nextStep(tag: string, notes: Notes | undefined, body: string, sha: string, file: string) {
   if (!notes) return 'create';
   assert.ok(notes.tag_name === tag && notes.target_commitish === sha && !notes.prerelease &&
-    notes.body.replaceAll('\r\n', '\n').trim() === body, 'Refusing to change conflicting release metadata');
+    [body, body.replace(/```json\n[^]+?\n```\n\n/, '')].includes(notes.body.replaceAll('\r\n', '\n').trim()),
+    'Refusing to change conflicting release metadata');
   assert.ok(notes.assets.every(asset => asset.name === 'Dockerfile'), 'Unexpected release assets');
   const asset = notes.assets.find(item => item.name === 'Dockerfile');
   if (!asset) {
