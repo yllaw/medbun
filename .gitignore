@@ -1,4 +1,5 @@
 artifacts/
+.medbun/
 binary-storage/
 vendor/
 __pycache__/
