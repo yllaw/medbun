@@ -17,6 +17,7 @@ async function checkBaseline(original: Baseline) {
   const patient = await ok(access, '/fhir/R4/Patient/' + original.patientId);
   assert.equal(patient.active, true);
   assert.equal(resourceId(patient), original.patientId);
+  await verifyBinary(access, original.file, 'br');
   await verifyBinary(access, original.file);
   const bot = await request(access, `/fhir/R4/Bot/${original.botId}/$execute`, { body: {} });
   validateResponse(bot.status, bot.body, { kind: 'bot' });

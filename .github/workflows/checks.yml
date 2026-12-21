@@ -45,7 +45,7 @@ jobs:
           bun check
           bun lint
           bun test --aot metrics.test.ts soak.test.ts release.test.ts upstream.test.ts telemetry.test.ts \
-            migration.test.ts rollback.test.ts doctor.test.ts compatibility.test.ts properties.test.ts differential.test.ts publication.test.ts
+            migration.test.ts rollback.test.ts doctor.test.ts brotli.test.ts compatibility.test.ts properties.test.ts differential.test.ts publication.test.ts
       - name: Run the standalone CLI outside the source tree
         run: |
           bun install-cli.ts "$RUNNER_TEMP/bin"

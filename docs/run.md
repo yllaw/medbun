@@ -52,7 +52,7 @@ bun rollback.ts
 
 Each run creates its own Compose project, internal network, PostgreSQL volume, Redis instance and binary directory. It publishes no ports. The rehearsal starts the official Node image, creates a synthetic project, Patient, file and Bot, then applies the [migration override](../examples/compose.medbun.yaml). Medbun reads the original data, runs the Bot, uploads a file, writes an Observation and triggers a subscription.
 
-The original Node image must reopen the same data without a restore. Each runtime uploads a different file of random bytes. After each switch the test checks the media type, length and SHA-256 checksum of the files written so far. It also compares resource IDs, the Observation value and Patient reference, the Bot result and the single completed Task. It checks the executable, image ID, health and clean exit at each step.
+The original Node image must reopen the same data without a restore. Each runtime uploads a different file of random bytes. After each switch the test requests the original file with Brotli first, then with normal client negotiation. It checks the media type, decoded length and SHA-256 checksum of the files written so far. It also compares resource IDs, the Observation value and Patient reference, the Bot result and the single completed Task. It checks the executable, image ID, health and clean exit at each step.
 
 Look for `Rollback passed`. The command removes its own containers, network and database volume on exit. The synthetic files and JSON results stay under `artifacts/medbun-rollback-<id>/`. The release workflow requires this rehearsal on both architectures.
 
