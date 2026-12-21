@@ -33,8 +33,8 @@ export const NODE_IMAGE = PINNED.MEDPLUM_IMAGE;
 export const MEDPLUM_VERSION = NODE_IMAGE.split('@')[0].split(':')[1];
 export const BUN_VERSION = PINNED.BUN_IMAGE.split('@')[0].split(':')[1];
 export const MEDBUN_REVISION = PINNED.MEDBUN_REVISION;
-export function imageTag(version: string) {
-  return `${version}-bun${BUN_VERSION}-r${MEDBUN_REVISION}`;
+export function imageTag(version: string, revision = MEDBUN_REVISION) {
+  return `${version}-bun${BUN_VERSION}-r${revision}`;
 }
 export const IMAGE = `medbun:${imageTag(MEDPLUM_VERSION)}`;
 
@@ -142,11 +142,11 @@ export function checkServerVersion(version: string, release = MEDPLUM_VERSION, c
   }
 }
 
-export function checkLabels(labels: Record<string, string>) {
+export function checkLabels(labels: Record<string, string>, revision = MEDBUN_REVISION) {
   if (labels['org.opencontainers.image.base.name'] !== NODE_IMAGE ||
       labels['org.opencontainers.image.revision'] !== PINNED.MEDPLUM_COMMIT ||
       labels['io.medbun.bun'] !== PINNED.BUN_IMAGE ||
-      labels['io.medbun.revision'] !== MEDBUN_REVISION) throw new Error('Image does not match release pins');
+      labels['io.medbun.revision'] !== revision) throw new Error('Image does not match release pins');
 }
 
 function build() {

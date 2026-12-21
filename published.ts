@@ -1,16 +1,18 @@
-import { checkLabels, IMAGE, PINNED, pins } from './release.ts';
+import { checkLabels, IMAGE, imageTag, MEDPLUM_VERSION, PINNED, pins } from './release.ts';
 
 export const repository = 'yllaw/medbun';
 export const registry = 'ghcr.io/' + repository;
 export const tag = IMAGE.slice('medbun:'.length);
 
-export function publishedImage(release: { tag_name: string; body: string; draft: boolean; prerelease: boolean }) {
-  if (release.tag_name !== tag || release.draft !== false || release.prerelease !== false) {
-    throw new Error('Expected the stable Medbun release ' + tag);
+export function publishedImage(release: { tag_name: string; body: string; draft: boolean; prerelease: boolean },
+  revision = PINNED.MEDBUN_REVISION) {
+  const expected = imageTag(MEDPLUM_VERSION, revision);
+  if (release.tag_name !== expected || release.draft !== false || release.prerelease !== false) {
+    throw new Error('Expected the stable Medbun release ' + expected);
   }
   const body = release.body.replaceAll('\r\n', '\n');
   const matches = body.match(/(?<=`)ghcr\.io\/yllaw\/medbun@sha256:[0-9a-f]{64}(?=`)/g);
-  if (matches?.length !== 1 || !Bun.deepEquals(pins(body), PINNED)) {
+  if (matches?.length !== 1 || !Bun.deepEquals(pins(body), { ...PINNED, MEDBUN_REVISION: revision })) {
     throw new Error('Published image or release pins do not match this CLI');
   }
   return matches[0];

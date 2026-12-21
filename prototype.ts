@@ -45,8 +45,8 @@ export function entrypoint(image: string): string[] {
   return JSON.parse(run(['docker', 'image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image]));
 }
 
-export async function start(engine: Runtime, cpus = '0.5', options: {profile?: boolean; telemetry?: boolean} = {}) {
-  const image = IMAGES[engine];
+export async function start(engine: Runtime, cpus = '0.5', options: {profile?: boolean; telemetry?: boolean; image?: string} = {}) {
+  const image = options.image ?? IMAGES[engine];
   const args = ['docker', 'run', '--detach', '--name', SERVER, '--network', NETWORK, '--network-alias', 'server',
     '--cpus', cpus, '--memory', '2g',
     '--mount', `type=bind,src=${ROOT}/server-config.json,dst=/prototype/server-config.json,readonly`,

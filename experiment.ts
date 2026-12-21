@@ -1,4 +1,5 @@
 import { loadavg } from 'node:os';
+import { smokeBatch, type OhaTrial } from './oha.ts';
 import { run } from './release.ts';
 import { ARTIFACTS, SERVER, PG, REDIS, prepare, sql, start, stop, restore, client, RUNTIMES, type Runtime } from './prototype.ts';
 
@@ -42,27 +43,36 @@ const workloads = [
   {kind: 'bot', warm: 200, measure: 500, pilot: 100, profile: 0},
 ] as const;
 
-async function trial(engine: Runtime, label: string, mode: 'measure' | 'pilot' | 'profile') {
+export async function trial(engine: Runtime, label: string, mode: 'measure' | 'pilot' | 'profile',
+  oha?: OhaTrial) {
   restore();
   try {
-    const readiness = await start(engine, '0.5', {profile: mode === 'profile'});
+    const readiness = await start(engine, '0.5', {profile: mode === 'profile', image: oha?.image});
+    if (oha && run(['docker', 'inspect', '--format', '{{.Config.Image}}', SERVER]) !== oha.image) {
+      throw new Error('Unexpected image for ' + label);
+    }
     const results = [];
     for (const workload of workloads) {
       if (!workload[mode]) continue;
       const kind = workload.kind;
-      await client('bench.ts', kind, String(workload.warm), '16', label + '-warm');
+      const batch = oha?.smoke ? smokeBatch : workload;
+      const send = (count: number, name: string) => oha
+        ? client('oha.ts', kind, String(count))
+        : client('bench.ts', kind, String(count), '16', name);
+      const warmup = await send(batch.warm, label + '-warm');
       sql('SELECT pg_stat_statements_reset()', 'medplum');
       const before = await snapshots();
       const hostLoadBefore = loadavg();
-      const output = await client('bench.ts', kind, String(workload[mode]), '16', label);
+      const output = await send(oha ? batch.measure : workload[mode], label);
       const after = await snapshots();
       const database = databaseStats();
       const result = JSON.parse(output);
+      if (oha) Object.assign(result, {label, warmup: JSON.parse(warmup).oha});
       result.resources = {before, after, database, hostLoadBefore, hostLoadAfter: loadavg()};
       results.push(result);
       const {successRps, p50Ms, p95Ms, failures} = result;
       console.log(JSON.stringify({label, kind, successRps, p50Ms, p95Ms, failures}));
-      await Bun.write(`${ARTIFACTS}/${label}-resources.json`, JSON.stringify({readiness, workloads: results}, null, 2));
+      await Bun.write(`${ARTIFACTS}/${label}-resources.json`, JSON.stringify({readiness, workloads: results, oha}, null, 2));
     }
   } finally {
     stop(label);
