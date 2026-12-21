@@ -100,6 +100,8 @@ Both images use their default entry points. The controller checks the executable
 
 ## Measure
 
+Use the [release benchmark](#review-a-release-benchmark) for same-host comparisons with oha. The local commands below use the original Bun client, which rotates Patients and validates every response body. Keep results from the two clients separate.
+
 The following commands restore the synthetic snapshot repeatedly. Run one experiment at a time. Two controllers would share the same database and container names. Use a quiet machine and record competing work before interpreting performance.
 
 ```sh
@@ -138,12 +140,25 @@ bun tools/verify-results.ts
 
 The [r1 report](../benchmarks/2026-12-20-r1/REPORT.md#reproduce-the-charts) shows how to verify the homepage charts offline. The [previous release](../benchmarks/2026-12-19-release/REPORT.md#reproduce-the-charts) uses an earlier chart renderer. Use the instructions in each report to preserve the original exports.
 
-After publication, [Benchmarks](https://github.com/yllaw/medbun/actions/workflows/benchmarks.yml) compares the published digest with its exact Node.js base on two GitHub-hosted Linux VMs. AMD64 runs on `ubuntu-24.04` and ARM64 runs on `ubuntu-24.04-arm`. Each VM hosts its own client, server, PostgreSQL and Redis. To repeat both runs, select the workflow on `main` and supply the Medplum version and `sha256:…` index digest from the [Release](https://github.com/yllaw/medbun/actions/workflows/release.yml) summary.
+After publication, [Benchmarks](../.github/workflows/benchmarks.yml) compares the candidate with its pinned Node.js base. It also looks up the preceding Medbun revision for the same Medplum and Bun versions. For example, r2 runs against r1. If no such release exists, the report shows only the Node.js comparison. Conflicting pins or a failed lookup stop the run.
 
-Download both architecture artifacts within 30 days and extract each into its own directory. Check `host.txt`, the resolved Dockerfile, the run ranges and the workload counts. Replay the sanitized counters and verify the chart in each directory with the commands below.
+Each architecture gets one GitHub-hosted VM for all five rounds. AMD64 uses `ubuntu-24.04` and ARM64 uses `ubuntu-24.04-arm`. Odd rounds run Node.js, the previous revision if available, then the candidate. Even rounds reverse that order. Before each trial the runner restores the same PostgreSQL snapshot, clears Redis and starts one server with 0.5 CPU and 2 GiB. The candidate image runs the client throughout.
+
+The client uses [oha](https://github.com/hatoo/oha/releases/tag/v1.17.0) with 16 connections, identity encoding and a fixed synthetic Patient. A separate probe validates a FHIR response before each warmup and measured batch. Every oha request must return HTTP 200. The client reports HTTP latency. Server CPU counters also include the probe and client startup interval. Memory is the working set sampled after the batch.
+
+| Workload | Warmup requests | Measured requests per trial |
+| --- | ---: | ---: |
+| Patient read | 2,000 | 5,000 |
+| Observation search | 500 | 1,500 |
+| Three-write transaction | 200 | 500 |
+| VM Bot | 200 | 500 |
+
+To repeat a release run, select Benchmarks on `main` and supply the Medplum version and index digest from the [Release](../.github/workflows/release.yml) summary. Pull requests that change the benchmark run a short trial on each architecture without publishing performance results.
+
+Download both artifacts within 30 days. Check `host.txt`, the resolved Dockerfile and `plan.json` for each host. Read `paired.md` for the median and range of changes computed within each round. The Node.js chart and `results.md` compare the two runtime medians. Keep each artifact in its own directory and verify the counters, paired report and chart offline.
 
 ```sh
-bun tools/benchmark-data.ts --check path/to/comparison
+bun benchmark.ts --check path/to/comparison
 bun tools/benchmark-charts.ts --check path/to/comparison
 ```
 

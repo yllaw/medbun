@@ -1,5 +1,12 @@
 name: Benchmarks
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/benchmarks.yml'
+      - 'benchmark.ts'
+      - 'experiment.ts'
+      - 'oha.ts'
+      - 'tools/benchmark-data.ts'
   workflow_dispatch:
     inputs:
       version:
@@ -15,7 +22,7 @@ permissions:
   packages: read
 jobs:
   compare:
-    if: github.repository == 'yllaw/medbun' && github.ref == 'refs/heads/main'
+    if: github.repository == 'yllaw/medbun' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
     strategy:
       fail-fast: false
       matrix:
@@ -36,7 +43,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/bun
+      - name: Build the PR image for a short trial
+        if: github.event_name == 'pull_request'
+        run: bun release.ts build
       - name: Pull the published image and verify the comparison uses the same pins
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -52,18 +63,34 @@ jobs:
           docker tag "$ref" "$(bun release.ts image)"
           docker inspect -f '{{json .Config.Labels}}' "$ref" > labels.json
           bun release.ts verify-labels labels.json
+      - name: Install oha and resolve the previous revision for these pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bun benchmark.ts install
+          previous=$(bun benchmark.ts previous)
+          if [[ -n "$previous" ]]; then
+            docker pull "$previous"
+          fi
+          echo "PREVIOUS=$previous" >> "$GITHUB_ENV"
       - name: Seed a disposable database
         run: |
           bun prototype.ts native
           docker compose up -d --wait postgres redis
           bun prototype.ts start bun 2
           bun prototype.ts seed
-      - name: Run five pairs of trials on the same runner
-        run: bun experiment.ts measure
-      - name: Export validated counters and charts for review
+      - name: Exercise every workload on the PR
+        if: github.event_name == 'pull_request'
         run: |
-          bun tools/benchmark-data.ts artifacts comparison
+          bun benchmark.ts smoke comparison
+          bun benchmark.ts --check comparison
+      - name: Compare the published images on this runner
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          bun benchmark.ts measure comparison
+          bun benchmark.ts --check comparison
           bun tools/benchmark-charts.ts comparison
+          bun tools/benchmark-charts.ts --check comparison
           cp Dockerfile comparison/
           {
             echo "Medplum $VERSION on Linux ${ARCH^^}, GitHub-hosted $RUNNER_LABEL"
@@ -73,8 +100,9 @@ jobs:
             echo "Memory $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) KiB"
             lscpu | grep -E '^(Architecture|Model name|CPU\(s\)|Hypervisor vendor):'
           } > comparison/host.txt
-          cat comparison/host.txt comparison/results.md >> "$GITHUB_STEP_SUMMARY"
+          cat comparison/host.txt comparison/paired.md comparison/results.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: comparison-${{ inputs.version }}-${{ matrix.arch }}
           path: comparison/
