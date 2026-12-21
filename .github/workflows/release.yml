@@ -24,26 +24,27 @@ jobs:
     outputs:
       version: ${{ steps.next.outputs.version }}
       tag: ${{ steps.next.outputs.tag }}
+      mode: ${{ steps.next.outputs.mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: ./.github/actions/bun
-      - name: Find an unpublished stable release
+      - name: Check images and GitHub releases
         id: next
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: bun upstream.ts
       - name: Resolve the source and official image once
-        if: steps.next.outputs.version != ''
+        if: steps.next.outputs.mode == 'build'
         env:
           VERSION: ${{ steps.next.outputs.version }}
         run: |
           bun release.ts sync --version "$VERSION"
           grep '^ARG [A-Z0-9_]*=' Dockerfile >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: steps.next.outputs.version != ''
+        if: steps.next.outputs.mode == 'build'
         with:
           name: pins
           path: Dockerfile
@@ -51,13 +52,13 @@ jobs:
           overwrite: true
   compatibility:
     needs: discover
-    if: needs.discover.outputs.tag != ''
+    if: needs.discover.outputs.mode == 'build'
     uses: ./.github/workflows/compatibility.yml
     with:
       publish_tag: ${{ needs.discover.outputs.tag }}
   publish:
     needs: [discover, compatibility]
-    if: github.repository == 'yllaw/medbun' && github.ref == 'refs/heads/main'
+    if: needs.discover.outputs.mode == 'build' && github.repository == 'yllaw/medbun' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -69,8 +70,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: tested-*
-      - name: Publish the two tested images as one version
-        id: publish
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: pins
+      - name: Push the two tested platform images
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.discover.outputs.tag }}
@@ -84,7 +87,7 @@ jobs:
           fi
           cat lookup.log
           grep -Eiq 'not found|manifest unknown|manifest_unknown|404' lookup.log
-          sources=()
+          echo '{}' > images.json
           for arch in amd64 arm64; do
             docker image load -i "tested-$arch/image.tar"
             test "$(docker inspect -f '{{.Os}}/{{.Architecture}}' "medbun:$TAG")" = "linux/$arch"
@@ -92,10 +95,28 @@ jobs:
             docker push --platform "linux/$arch" "$image:$TAG-$arch"
             digest=$(docker buildx imagetools inspect "$image:$TAG-$arch" --format '{{.Manifest.Digest}}')
             [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
-            sources+=("$image@$digest")
+            jq --arg arch "$arch" --arg digest "$digest" '.[$arch] = $digest' images.json > updated.json
+            mv updated.json images.json
             docker image rm "medbun:$TAG" "$image:$TAG-$arch"
           done
-          docker buildx imagetools create -t "$image:$TAG" "${sources[@]}"
+      - name: Preserve the tested digests and pins before exposing the combined tag
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: publication-${{ needs.discover.outputs.tag }}
+          path: |
+            Dockerfile
+            images.json
+          if-no-files-found: error
+          overwrite: true
+      - name: Publish the combined index
+        id: publish
+        env:
+          TAG: ${{ needs.discover.outputs.tag }}
+        shell: bash
+        run: |
+          image=ghcr.io/yllaw/medbun
+          docker buildx imagetools create -t "$image:$TAG" \
+            "$image@$(jq -er .amd64 images.json)" "$image@$(jq -er .arm64 images.json)"
           docker buildx imagetools inspect "$image:$TAG" --format '{{json .Manifest}}' > manifest.json
           jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' manifest.json
           digest=$(jq -er '.digest' manifest.json)
@@ -104,32 +125,27 @@ jobs:
           echo "Published \`$image:$TAG\` as \`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
   release-notes:
     needs: [discover, publish]
+    if: >-
+      ${{ !cancelled() && needs.discover.result == 'success' &&
+      (needs.publish.result == 'success' || needs.discover.outputs.mode == 'recover') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
+      actions: read
       contents: write
+      packages: read
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          name: pins
-      - name: Record the tested image and resolved pins in a GitHub release
+          persist-credentials: false
+      - uses: ./.github/actions/bun
+      - name: Verify the registry index and complete the original release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.discover.outputs.tag }}
-          DIGEST: ${{ needs.publish.outputs.digest }}
         run: |
-          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          {
-            echo "Pin \`ghcr.io/yllaw/medbun@$DIGEST\` for Linux AMD64 and ARM64."
-            echo
-            echo "[Compatibility and rollback checks]($repo/actions/runs/$GITHUB_RUN_ID) · [Changelog]($repo/blob/$GITHUB_SHA/CHANGELOG.md) · [Staging guide]($repo/blob/$GITHUB_SHA/docs/migration.md)"
-            echo
-            echo '```'
-            grep '^ARG [A-Z0-9_]*=' Dockerfile
-            echo '```'
-          } > notes.md
-          gh release create "$TAG" Dockerfile --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Medbun $TAG" --notes-file notes.md --latest=false
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          bun reconcile.ts
   benchmark:
     needs: [discover, publish]
     runs-on: ubuntu-24.04

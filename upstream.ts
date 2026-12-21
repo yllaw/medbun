@@ -17,7 +17,7 @@ export function pages<T>(endpoint: string, request: () => { success: boolean; st
   return (JSON.parse(result.stdout.toString()) as T[][]).flat();
 }
 
-export function pending(releases: Release[], packages: Container[], requested = '') {
+export function pending(releases: Release[], packages: Container[], notes: Release[], requested = '') {
   const versions = releases.flatMap(({tag_name, published_at, draft, prerelease}) => {
     const version = /^v(\d+\.\d+\.\d+)$/.exec(tag_name)?.[1];
     return version && published_at && !draft && !prerelease && Bun.semver.order(version, FIRST_RELEASE) >= 0
@@ -27,19 +27,25 @@ export function pending(releases: Release[], packages: Container[], requested = 
     throw new Error(`Expected a published stable Medplum release from ${FIRST_RELEASE} onward`);
   }
   const published = new Set(packages.flatMap(pkg => pkg.metadata.container.tags));
+  const complete = new Set(notes.filter(r => r.published_at && !r.draft && !r.prerelease).map(r => r.tag_name));
   for (const version of requested ? [requested] : versions.sort(Bun.semver.order).reverse()) {
     const tag = imageTag(version);
-    if (!published.has(tag)) return { version, tag };
+    if (!published.has(tag)) {
+      if (complete.has(tag)) throw new Error('Published release has no matching image: ' + tag);
+      return { version, tag, mode: 'build' };
+    }
+    if (!complete.has(tag)) return { version, tag, mode: 'recover' };
   }
 }
 
 if (import.meta.main) {
-  const next = pending(pages<Release>('repos/medplum/medplum/releases'), pages<Container>(PACKAGES), Bun.env.VERSION);
+  const next = pending(pages<Release>('repos/medplum/medplum/releases'), pages<Container>(PACKAGES),
+    pages<Release>('repos/yllaw/medbun/releases'), Bun.env.VERSION);
   if (next) {
     const output = Bun.env.GITHUB_OUTPUT;
     if (!output) throw new Error('Missing GITHUB_OUTPUT');
-    console.log(`Building Medplum ${next.version} on Bun ${BUN_VERSION}`);
-    appendFileSync(output, `version=${next.version}\ntag=${next.tag}\n`);
+    console.log(`${next.mode} Medplum ${next.version} on Bun ${BUN_VERSION}`);
+    appendFileSync(output, `version=${next.version}\ntag=${next.tag}\nmode=${next.mode}\n`);
   } else {
     console.log('All requested versions are already published.');
   }
