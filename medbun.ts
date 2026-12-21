@@ -1,11 +1,18 @@
 import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
 import { checkLabels, checkServerVersion, IMAGE, MEDBUN_REVISION, NODE_IMAGE } from './release.ts';
+import { lookupImage, tag, verifyImage } from './published.ts';
 
-const help = `Usage: bun medbun.ts doctor [options]
+const help = `Usage: medbun doctor [options]
+       medbun release [--json]
+       medbun verify [--image REFERENCE] [--json]
 
-Check a running Node server before a staging switch. This command reads
-Docker metadata and GETs /healthcheck. It never pulls or replaces images.
+Use --version to print the pinned Medbun tag.
+The release command prints the published digest for this build. The verify
+command also checks the local Docker image and its labels against the release.
+
+Doctor checks a running Node server before a staging switch. It reads Docker
+metadata and GETs /healthcheck. No command pulls or replaces images.
 
   --container NAME_OR_ID   Default: one running Compose medplum-server
   --url BASE_URL           Default: http://localhost:8103
@@ -161,13 +168,32 @@ if (import.meta.main) {
   try {
     const [command, ...args] = Bun.argv.slice(2);
     const { values } = parseArgs({ args, options: {
-      container: { type: 'string' }, url: { type: 'string', default: 'http://localhost:8103' },
+      container: { type: 'string' }, url: { type: 'string' },
       image: { type: 'string' }, config: { type: 'string' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     } });
     if (command === '--help' || command === '-h' || values.help) {
       console.log(help);
+    } else if (command === '--version' && args.length === 0) {
+      console.log(tag);
+    } else if (command === 'release' || command === 'verify') {
+      if (values.container !== undefined || values.config !== undefined || values.url !== undefined ||
+          (command === 'release' && values.image !== undefined) || values.image === '') throw new Error('Unexpected flag');
+      try {
+        const reference = await lookupImage();
+        if (command === 'verify') {
+          const image = values.image ?? Bun.env.MEDBUN_IMAGE ?? reference;
+          verifyImage(JSON.parse(system.docker('image', 'inspect', '--format', imageFormat, '--', image)), reference);
+        }
+        const report = command === 'verify' ? { reference, verified: true } : { reference };
+        console.log(values.json ? JSON.stringify(report) : reference);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Release verification failed';
+        if (values.json) console.log(JSON.stringify({ error: message, verified: false }));
+        else console.error(message);
+        process.exitCode = 1;
+      }
     } else {
-      const url = new URL(values.url);
+      const url = new URL(values.url ?? 'http://localhost:8103');
       if (command !== 'doctor' || values.container === '' || values.image === '' || values.config === '' ||
           !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
         throw new Error('Invalid command or URL');

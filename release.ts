@@ -27,7 +27,8 @@ export function pins(text: string) {
   };
 }
 
-export const PINNED = pins(readFileSync(dockerfile, 'utf8'));
+declare const MEDBUN_BUILD_PINS: string;
+export const PINNED = pins(typeof MEDBUN_BUILD_PINS === 'string' ? MEDBUN_BUILD_PINS : readFileSync(dockerfile, 'utf8'));
 export const NODE_IMAGE = PINNED.MEDPLUM_IMAGE;
 export const MEDPLUM_VERSION = NODE_IMAGE.split('@')[0].split(':')[1];
 export const BUN_VERSION = PINNED.BUN_IMAGE.split('@')[0].split(':')[1];

@@ -77,6 +77,19 @@ bun release.ts image
 - **Want to test rollback locally?** Run `bun rollback.ts` after building and pulling the matching official image. The [rehearsal](docs/run.md#rehearse-rollback) creates a separate synthetic stack and tests Node, Medbun and the original Node image against the same data.
 - **Starting from scratch?** [Run a local comparison](docs/run.md) with 500 synthetic Patients and 10,000 Observations. The included Compose project uses fixed test credentials and disposable storage.
 
+### Install the Medbun CLI
+
+From the checkout with the pins you plan to run, use Bun 1.5.0 to build a standalone executable. Run these commands in a shell that stops on failure.
+
+```sh
+bun install-cli.ts "$HOME/.local/bin"
+export PATH="$HOME/.local/bin:$PATH"
+medbun --version
+MEDBUN_IMAGE=$(medbun release) && docker pull "$MEDBUN_IMAGE" && medbun verify --image "$MEDBUN_IMAGE"
+```
+
+The CLI reads the matching GitHub release and verifies the local Docker digest and runtime labels. [Choose the right pins and run the staging checks](docs/cli.md) before deploying.
+
 ## What stays upstream
 
 The [Dockerfile](Dockerfile) pins a Medplum source revision, its archive checksum, the matching official image, and Bun. Bun 1.5 compiles the server and its statically reachable dependencies ahead of time. The AOT image keeps Medplum's production dependencies, native modules, and non-root user and omits the Node executable. The application code, access policies, migrations, and workers come from Medplum.

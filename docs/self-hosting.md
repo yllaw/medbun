@@ -99,4 +99,6 @@ The [release workflow](../.github/workflows/release.yml) checks published stable
 
 Use the combined `ghcr.io/yllaw/medbun:<Medplum version>-bun<Bun version>-r<revision>` tag. A new packaging revision can ship with both upstream versions unchanged. The `-amd64` and `-arm64` tags are inputs to the combined image. Earlier `-bundled-aot` images lack the revision label required by doctor. Use the matching [GitHub release](https://github.com/yllaw/medbun/releases) to pin the index digest as `ghcr.io/yllaw/medbun@sha256:…`. Run your own staging checks before switching live traffic.
 
+If the combined image exists but the GitHub release is missing, the next discovery run attempts [release recovery](cli.md#recover-an-interrupted-release). It checks the original build evidence before completing the release.
+
 Once Medplum ships a supported Bun server, compare that image against the same checks and retire this packaging layer.
