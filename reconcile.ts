@@ -96,18 +96,27 @@ export function reconcile(tag: string, command = run, delay = Bun.sleepSync) {
     const body = releaseBody(tag, index, tested, file, origin);
     const release = (action: string, ...rest: string[]) =>
       command(['gh', 'release', action, tag, '--repo', repository, ...rest], 60_000);
-    for (let attempt = 0; attempt < 4; ++attempt) {
+    const order = { create: 1, upload: 2, publish: 3, done: 4 };
+    let lastWrite: keyof typeof order | undefined;
+    let retries = 0;
+    for (;;) {
       const all: Notes[] = JSON.parse(command(['gh', 'api', '--paginate', '--slurp',
         'repos/' + repository + '/releases?per_page=100'], 60_000)).flat();
       const matches: Notes[] = all.filter(n => n.tag_name === tag);
       assert.ok(matches.length <= 1, 'Multiple releases for ' + tag);
       const step = nextStep(tag, matches[0], body, origin.head_sha, file);
+      if (lastWrite && order[step] <= order[lastWrite]) {
+        assert.ok(retries < 5, 'Release did not converge after ' + lastWrite + ' for ' + tag);
+        delay(500 * 2 ** retries++);
+        continue;
+      }
       console.log(tag, step);
       if (step === 'done') break;
-      assert.ok(attempt < 3, 'Release did not converge');
       if (step === 'create') release('create', '--target', origin.head_sha, '--title', 'Medbun ' + tag, '--notes', body, '--draft');
       if (step === 'upload') release('upload', path);
       if (step === 'publish') release('edit', '--draft=false', '--latest=false');
+      lastWrite = step;
+      retries = 0;
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });
