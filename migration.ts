@@ -322,7 +322,9 @@ export async function migrate(command: Command, options: Options, io = system): 
         'The managed override changed. Inspect .medbun and repeat the intended switch or rollback.');
     }
     if (!target && state && state.selected !== report.runtime) {
-      report.checks.push({ status: 'warn', message: 'The saved selection differs from the running server. Repeat switch or rollback.' });
+      const message = 'The saved selection differs from the running server. Repeat switch or rollback.';
+      if (command === 'verify') throw new Blocked(message);
+      report.checks.push({ status: 'warn', message });
     }
     if (target !== 'node' && report.runtime === 'node' && service.healthcheck?.test?.some(arg => /\bnode\b/.test(arg))) {
       report.checks.push({ status: 'warn', message: 'The Node health check will be replaced by a Bun CMD probe during the switch.' });

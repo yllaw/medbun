@@ -59,6 +59,8 @@ The initial preflight uses public GitHub release metadata. New releases include 
 
 Add `--json` for automation. Compose commands return `passed` and `checks`. Each check has a `status` of `pass`, `warn`, or `fail` and a safe `message`. Human output uses PASS, WARNING, and BLOCKED. The release command returns `reference`. Image verification also returns `verified`.
 
+If an interrupted switch or rollback leaves the wrong runtime active, `medbun verify` reports BLOCKED and exits with code 1. Use `medbun status` to check which runtime is running. Repeat the intended switch or rollback, then verify again.
+
 Exit 0 means the checks passed, with possible warnings. Exit 1 means a check or operation failed. Exit 2 means the command line was invalid.
 
 ## Inspect a local build
