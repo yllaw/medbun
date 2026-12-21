@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { ohaMeasurement, smokeBatch, type OhaTrial } from '../oha.ts';
 import { kinds, measuredRuns, printSummary, summarize, summaryJSON, type Measurement, type Runtime } from '../summarize.ts';
 
+const warmups = { patient: 2000, search: 500, transaction: 200, bot: 200 };
 const counts = { patient: 5000, search: 1500, transaction: 500, bot: 500 };
 const latencyFields = ['p50Ms', 'p95Ms', 'p99Ms'] as const;
 
@@ -59,6 +61,8 @@ function counters(raw: { before: RawSnapshot; after: RawSnapshot; hostLoadBefore
 }
 
 interface RawBatch extends Omit<Measurement, 'resources'> {
+  oha?: unknown;
+  warmup?: unknown;
   label: string;
   concurrency: number;
   maxMs: number;
@@ -83,6 +87,7 @@ async function validateSamples(path: string, { resources, ...batch }: RawBatch) 
 }
 
 interface Trial {
+  oha?: OhaTrial;
   readiness: {
     runtime: Runtime;
     engine: string;
@@ -91,8 +96,9 @@ interface Trial {
   workloads: RawBatch[];
 }
 
-async function trial(directory: string, label: string, runtime: Runtime, check: boolean) {
+export async function readTrial(directory: string, label: string, runtime: Runtime, check: boolean, oha?: OhaTrial) {
   const data: Trial = await Bun.file(`${directory}/${label}-resources.json`).json();
+  if (!Bun.deepEquals(data.oha, oha, true)) throw new Error('Unexpected benchmark configuration for ' + label);
   const { health } = data.readiness;
   const { version } = health;
   if (data.readiness.runtime !== runtime || typeof version !== 'string' || !/^\d+\.\d+\.\d+-[a-f0-9]{7,40}$/.test(version)) {
@@ -112,7 +118,7 @@ async function trial(directory: string, label: string, runtime: Runtime, check: 
   const workloads = [];
   for (const [index, kind] of kinds.entries()) {
     const row = data.workloads[index];
-    const count = counts[kind];
+    const count = oha?.smoke ? smokeBatch.measure : counts[kind];
     if (row.kind !== kind || row.label !== label || row.requests !== count || row.successes !== count ||
         row.failures !== 0 || row.concurrency !== 16) {
       throw new Error(`Expected ${label} ${kind} with ${count} validated requests and 16 clients`);
@@ -122,15 +128,26 @@ async function trial(directory: string, label: string, runtime: Runtime, check: 
     if (!(0 < p50Ms && p50Ms <= p95Ms && p95Ms <= p99Ms && p99Ms <= elapsedMs) || row.successRps !== count * 1000 / elapsedMs) {
       throw new Error(`Inconsistent timing for ${label} ${kind}`);
     }
+    const common = {
+      label, clientCpu: {user: measurement(row.clientCpu.user), system: measurement(row.clientCpu.system)},
+      resources: counters(row.resources),
+    };
+    if (oha) {
+      const batch = ohaMeasurement(kind, count, row.oha);
+      const warmup = ohaMeasurement(kind, oha.smoke ? smokeBatch.warm : warmups[kind], row.warmup);
+      if (batch.elapsedMs !== elapsedMs || batch.p50Ms !== p50Ms || batch.p95Ms !== p95Ms || batch.p99Ms !== p99Ms) {
+        throw new Error('Mismatched oha timings for ' + label);
+      }
+      workloads.push({ ...common, ...batch, warmup: warmup.oha });
+      continue;
+    }
     if (!check) await validateSamples(`${directory}/${label}-${kind}.json`, row);
     workloads.push({
-      label, kind, requests: count, successes: count, failures: 0, concurrency: 16,
+      ...common, kind, requests: count, successes: count, failures: 0, concurrency: 16,
       elapsedMs, successRps: row.successRps, p50Ms, p95Ms, p99Ms,
-      clientCpu: { user: measurement(row.clientCpu.user), system: measurement(row.clientCpu.system) },
-      resources: counters(row.resources),
     });
   }
-  const clean = { readiness: { runtime, engine, health: { ok: true, postgres: true, redis: true, version } }, workloads };
+  const clean = { ...(oha && {oha}), readiness: { runtime, engine, health: { ok: true, postgres: true, redis: true, version } }, workloads };
   if (check && !Bun.deepEquals(clean, data, true)) throw new Error(`${label} contains unexpected data`);
   return clean;
 }
@@ -140,7 +157,7 @@ export async function readComparison(directory: string, check: boolean) {
   const versions = new Set<string>();
   const engines = new Set<string>();
   for (const { label, runtime } of measuredRuns()) {
-    const data = await trial(directory, label, runtime, check);
+    const data = await readTrial(directory, label, runtime, check);
     versions.add(data.readiness.health.version);
     engines.add(data.readiness.engine);
     trials.push({ label, runtime, data, workloads: data.workloads });

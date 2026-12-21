@@ -3,6 +3,8 @@ import { assertObject, baseUrl, readFixture, request, token, workload } from './
 import { validateResponse } from './metrics.ts';
 import { kinds, type Kind } from './summarize.ts';
 
+export type OhaTrial = {image: string; position: number; smoke: boolean};
+export const smokeBatch = {warm: 16, measure: 64};
 const concurrency = 16;
 
 function positive(value: unknown) {
