@@ -6,6 +6,8 @@
 
 On Linux ARM64, the official Medplum 5.3.1 image and Medbun `5.3.1-bun1.5.0-r1` each passed [12 smoke checks](run.md#check-each-runtime) against the same restored fixture. Both delivered the expected Patient over a WebSocket and completed a queued Task after a deliberate Bot failure. The [rollback rehearsal](run.md#rehearse-rollback) also verified that each runtime could read the other’s files after the switch. These checks used local file storage and a single server on an internal Docker network.
 
+[Rehearse rolling replacements](distributed.md) with two replicas, a shared signing key, and S3-compatible storage.
+
 ## Qualification on December 18, 2026
 
 The local Linux ARM64 comparison used [Medplum 5.3.1](https://github.com/medplum/medplum/tree/87a80a0c8fdbbb35d6d8c080f522f382e610203a), Node 24.22.1, and [Bun 1.5.0](https://bun.com/blog/bun-v1.5). Both servers reported `5.3.1-87a80a0`. PostgreSQL 16 and Redis 7 ran on isolated Docker networks.
