@@ -24,6 +24,6 @@ Expect `Distributed deployment passed both rolling replacements.` after cleanup.
 
 If a signed URL fails on a peer, check that both replicas use the same signing key and passphrase. The rehearsal keeps both values only for the run. In staging, keep them stable through replacements and verify existing downloads before restoring traffic.
 
-This test samples requests while one server is offline. It cannot establish uninterrupted availability through a load balancer or rule out late retries. Repeat the [production checks](self-hosting.md#production-criteria) with your own routing and storage service.
+This test samples requests while one server is offline. It cannot establish uninterrupted availability through a load balancer or rule out late retries. To test a job that still needs a retry when the server stops, [replace a worker between subscription attempts](run.md#replace-a-worker-between-subscription-attempts). Repeat the [production checks](self-hosting.md#production-criteria) with your own routing and storage service.
 
 The [Distributed deployment workflow](../.github/workflows/distributed.yml) runs on Linux AMD64 and ARM64 each Monday, on request, and on pull requests that change the rehearsal.

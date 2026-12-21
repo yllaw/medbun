@@ -5,6 +5,10 @@ on:
       - 'distributed.ts'
       - 'distributed-probe.ts'
       - 'compose.distributed.yaml'
+      - 'replacement*.ts'
+      - 'test-stack.ts'
+      - 'fixture.ts'
+      - 'compose.rollback.yaml'
       - '.github/workflows/distributed.yml'
   schedule:
     - cron: '31 4 * * 1'
@@ -17,6 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        scenario: [distributed, replacement]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -27,4 +32,16 @@ jobs:
       - name: Build the pinned server image
         run: bun release.ts build
       - name: Replace both replicas and verify shared data
+        if: matrix.scenario == 'distributed'
         run: bun distributed.ts
+      - name: Replace a worker between subscription attempts
+        if: matrix.scenario == 'replacement'
+        run: |
+          docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
+          bun replacement.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && matrix.scenario == 'replacement'
+        with:
+          name: replacement-${{ matrix.runner }}
+          path: artifacts/medbun-replacement-*/*.json
+          if-no-files-found: warn
