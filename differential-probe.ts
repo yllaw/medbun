@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { assertObject, entries, observation, request, resourceId } from './api.ts';
+import { exerciseAuthorization } from './authorization-probe.ts';
 import type { Scenario } from './differential.ts';
 import { createProject } from './fixture.ts';
 import { validateResponse } from './metrics.ts';
+
+export { authorizationStatus } from './authorization-probe.ts';
 
 type Project = Awaited<ReturnType<typeof createProject>>;
 
@@ -107,5 +110,6 @@ if (import.meta.main) {
       throw new Error(`Failed FHIR case ${index + 1}: ${JSON.stringify(input)}`, { cause });
     }
   }
-  console.log(JSON.stringify(results));
+  const { responses, ids } = await exerciseAuthorization(project);
+  console.log(JSON.stringify({ cases: results, authorization: normalizeResponses(responses, ids) }));
 }
