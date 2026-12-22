@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { publishedImage, registry, tag, verifyImage } from './published.ts';
-import { reconcile, releaseBody, selectRun } from './reconcile.ts';
+import { nextStep, reconcile, releaseBody, selectRun } from './reconcile.ts';
 import { PINNED, ROOT } from './release.ts';
 import { type Comparison, trials } from './resilience-report.ts';
 
@@ -185,6 +185,38 @@ test('release keeps both platform reports and resumes a partially uploaded draft
   expect(releases[0].body).toContain('incomplete');
   assets[1].digest = tested.amd64;
   expect(() => reconcile(tag, command)).toThrow();
+});
+
+test('a signed release without recovery data cannot create a draft', () => {
+  const { command, changes } = publication();
+  expect(() => reconcile(tag, args => {
+    const value = command(args);
+    if (args[1] === 'run' && args[2] === 'download') {
+      writeFileSync(join(args[args.indexOf('-D') + 1], 'images.json'), JSON.stringify({ ...tested, evidenceVersion: 1 }));
+    }
+    return value;
+  })).toThrow('Missing recovery.json');
+  expect(changes).toEqual([]);
+});
+
+test('resume a signed release with gaps only after checking every existing asset', () => {
+  const names = ['Dockerfile', 'recovery.json', 'provenance.sigstore.json', 'sbom-amd64.spdx.json', 'sbom-arm64.spdx.json'];
+  const assets = names.map(name => ({ name, digest: 'sha256:' + Bun.CryptoHasher.hash('sha256', name, 'hex') }));
+  const expected = new Map(assets.map(asset => [asset.name, asset.digest]));
+  const signed = releaseBody(tag, index, tested, file, origin, undefined, ['Signed provenance and SPDX inventories.', '']);
+  expect(signed).toContain('Signed provenance and SPDX inventories.');
+  const step = (present: typeof assets, draft = true) =>
+    nextStep(tag, { ...notes, body: signed, draft, assets: present }, signed, origin.head_sha, expected);
+  expect(publishedImage({ ...notes, body: signed })).toBe(reference);
+  const partial = [assets[0], assets[2], assets[4]];
+  expect(step(partial)).toBe('recovery.json');
+  expect(step([...partial, assets[1]])).toBe('sbom-amd64.spdx.json');
+  expect(step(assets)).toBe('publish');
+  expect(step(assets, false)).toBe('done');
+  expect(() => step(partial, false)).toThrow('Published release is missing');
+  expect(() => step([...partial, assets[4]])).toThrow('Duplicate release asset');
+  expect(() => step([...partial, { ...assets[1], name: 'other' }])).toThrow('Unexpected release asset');
+  expect(() => step([{ ...assets[4], digest: assets[3].digest }])).toThrow('Conflicting release asset');
 });
 
 test('reject incomplete platform sets and recovery for another image or set of pins', () => {

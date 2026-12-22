@@ -83,17 +83,33 @@ jobs:
         env:
           MEDBUN_BINARY_ENCODING: br
         run: bun resilience-compare.ts
-      - name: Save the tested image
-        if: inputs.publish_tag != ''
+      - name: Inventory the tested image archive
+        if: inputs.publish_tag != '' || github.event_name == 'pull_request'
         env:
           TAG: ${{ inputs.publish_tag }}
           ARCH: ${{ matrix.arch }}
+          CHECK_RUN: ${{ job.check_run_id }}
+        shell: bash
         run: |
-          test "$(bun release.ts image)" = "medbun:$TAG"
-          test "$(docker inspect -f '{{.Os}}/{{.Architecture}}' "medbun:$TAG")" = "linux/$ARCH"
-          test "$(docker image inspect -f '{{.Id}}' "medbun:$TAG")" = "$(jq -er .images.bun.id artifacts/recovery.json)"
-          cp artifacts/recovery.json "$RUNNER_TEMP/recovery.json"
-          docker image save --platform "linux/$ARCH" -o "$RUNNER_TEMP/image.tar" "medbun:$TAG"
+          image=$(bun release.ts image)
+          test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$image")" = "linux/$ARCH"
+          id=$(docker image inspect -f '{{.Id}}' "$image")
+          if [[ -n "$TAG" ]]; then
+            test "$image" = "medbun:$TAG"
+            test "$id" = "$(jq -er .images.bun.id artifacts/recovery.json)"
+            cp artifacts/recovery.json "$RUNNER_TEMP/recovery.json"
+          fi
+          cd "$RUNNER_TEMP"
+          docker image save --platform "linux/$ARCH" -o image.tar "$image"
+          docker run --rm --network none -v "$PWD/image.tar:/image.tar:ro" \
+            anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03 \
+            scan docker-archive:/image.tar --source-name ghcr.io/yllaw/medbun --source-version "$id" \
+            --quiet -o spdx-json > sbom.spdx.json
+          jq -e --arg id "$id" '.spdxVersion == "SPDX-2.3" and (.packages | length > 1) and
+            ([.packages[] | select(.primaryPackagePurpose == "CONTAINER").versionInfo] == [$id])' sbom.spdx.json
+          jq -n --arg id "$id" --argjson job "$CHECK_RUN" --argjson attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg archive "$(sha256sum image.tar | cut -d' ' -f1)" \
+            '{id: $id, job: $job, attempt: $attempt, archive: $archive}' > build.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: inputs.publish_tag != ''
         with:
@@ -101,6 +117,8 @@ jobs:
           path: |
             ${{ runner.temp }}/image.tar
             ${{ runner.temp }}/recovery.json
+            ${{ runner.temp }}/sbom.spdx.json
+            ${{ runner.temp }}/build.json
           if-no-files-found: error
           compression-level: 1
           retention-days: 1

@@ -64,16 +64,23 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     outputs:
       digest: ${{ steps.publish.outputs.digest }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bun
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: tested-*
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: pins
-      - name: Push the two tested platform images
+      - name: Stage the tested platforms and index by digest
+        id: stage
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.discover.outputs.tag }}
@@ -89,12 +96,19 @@ jobs:
           grep -Eiq 'not found|manifest unknown|manifest_unknown|404' lookup.log
           echo '{}' > images.json
           for arch in amd64 arm64; do
-            docker image load -i "tested-$arch/image.tar"
+            archive="tested-$arch/image.tar"
+            test "$(sha256sum "$archive" | cut -d' ' -f1)" = "$(jq -er .archive "tested-$arch/build.json")"
+            config=$(tar -xOf "$archive" manifest.json | jq -er 'select(length == 1) | .[0].Config')
+            config_digest="sha256:$(tar -xOf "$archive" "$config" | sha256sum | cut -d' ' -f1)"
+            docker image load -i "$archive"
             test "$(docker inspect -f '{{.Os}}/{{.Architecture}}' "medbun:$TAG")" = "linux/$arch"
             docker tag "medbun:$TAG" "$image:$TAG-$arch"
             docker push --platform "linux/$arch" "$image:$TAG-$arch"
             digest=$(docker buildx imagetools inspect "$image:$TAG-$arch" --format '{{.Manifest.Digest}}')
             [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            docker buildx imagetools inspect "$image@$digest" --raw | jq -e --arg expected "$config_digest" '.config.digest == $expected'
+            echo "$arch=$digest" >> "$GITHUB_OUTPUT"
+            cp "tested-$arch/sbom.spdx.json" "sbom-$arch.spdx.json"
             jq --arg arch "$arch" --arg digest "$digest" '.[$arch] = $digest' images.json > updated.json
             mv updated.json images.json
             docker image rm "medbun:$TAG" "$image:$TAG-$arch"
@@ -104,6 +118,71 @@ jobs:
               | .images.bun.manifest = $images[0][.architecture])
             | select(map(.architecture) == ["amd64", "arm64"])
           ' tested-amd64/recovery.json tested-arm64/recovery.json > recovery.json
+          candidate="$image:$TAG-candidate"
+          docker buildx imagetools create -t "$candidate" \
+            "$image@$(jq -er .amd64 images.json)" "$image@$(jq -er .arm64 images.json)"
+          docker buildx imagetools inspect "$candidate" --format '{{json .Manifest}}' > manifest.json
+          jq -e --slurpfile tested images.json '
+            (.manifests | length == 2) and
+            ([.manifests[] | select(.platform.os == "linux") | {key: .platform.architecture, value: .digest}]
+              | from_entries == $tested[0])' manifest.json
+          digest=$(jq -er '.digest' manifest.json)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "index=$digest" >> "$GITHUB_OUTPUT"
+          jq --slurpfile amd tested-amd64/build.json --slurpfile arm tested-arm64/build.json \
+            --arg tag "$TAG" --arg index "$digest" --arg commit "$GITHUB_SHA" --argjson run "$GITHUB_RUN_ID" \
+            '. + {evidenceVersion: 1, tag: $tag, index: $index, commit: $commit, run: $run,
+                  builds: {amd64: $amd[0], arm64: $arm[0]}}' images.json > updated.json
+          mv updated.json images.json
+      - name: Sign the index provenance
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/yllaw/medbun
+          subject-digest: ${{ steps.stage.outputs.index }}
+          push-to-registry: true
+          create-storage-record: false
+      - name: Sign the AMD64 inventory
+        id: amd64
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/yllaw/medbun
+          subject-digest: ${{ steps.stage.outputs.amd64 }}
+          sbom-path: sbom-amd64.spdx.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Sign the ARM64 inventory
+        id: arm64
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: ghcr.io/yllaw/medbun
+          subject-digest: ${{ steps.stage.outputs.arm64 }}
+          sbom-path: sbom-arm64.spdx.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Sign the platform results and resolved pins
+        id: evidence
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: |
+            Dockerfile
+            recovery.json
+            images.json
+      - name: Verify the staged image and all signed evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.discover.outputs.tag }}
+          INDEX: ${{ steps.stage.outputs.index }}
+          PROVENANCE: ${{ steps.provenance.outputs.bundle-path }}
+          AMD64: ${{ steps.amd64.outputs.bundle-path }}
+          ARM64: ${{ steps.arm64.outputs.bundle-path }}
+          EVIDENCE: ${{ steps.evidence.outputs.bundle-path }}
+        run: |
+          cp "$PROVENANCE" provenance.sigstore.json
+          cp "$AMD64" sbom-amd64.sigstore.json
+          cp "$ARM64" sbom-arm64.sigstore.json
+          cp "$EVIDENCE" evidence.sigstore.json
+          bun evidence.ts "ghcr.io/yllaw/medbun@$INDEX" . "$TAG" "$GITHUB_SHA" "$GITHUB_RUN_ID"
       - name: Preserve the tested digests and pins before exposing the combined tag
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -112,21 +191,21 @@ jobs:
             Dockerfile
             images.json
             recovery.json
+            sbom-*.spdx.json
+            *.sigstore.json
           if-no-files-found: error
           overwrite: true
       - name: Publish the combined index
         id: publish
         env:
           TAG: ${{ needs.discover.outputs.tag }}
+          INDEX: ${{ steps.stage.outputs.index }}
         shell: bash
         run: |
           image=ghcr.io/yllaw/medbun
-          docker buildx imagetools create -t "$image:$TAG" \
-            "$image@$(jq -er .amd64 images.json)" "$image@$(jq -er .arm64 images.json)"
-          docker buildx imagetools inspect "$image:$TAG" --format '{{json .Manifest}}' > manifest.json
-          jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' manifest.json
-          digest=$(jq -er '.digest' manifest.json)
-          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          docker buildx imagetools create -t "$image:$TAG" "$image@$INDEX"
+          digest=$(docker buildx imagetools inspect "$image:$TAG" --format '{{.Manifest.Digest}}')
+          test "$digest" = "$INDEX"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Published \`$image:$TAG\` as \`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
   release-notes:

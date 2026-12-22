@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { verifyPublication } from './evidence.ts';
 import { compatibility, registry, repository } from './published.ts';
 import { imageTag, PINNED, pins, run } from './release.ts';
 import { type Comparison, recoveryTable } from './resilience-report.ts';
@@ -32,11 +33,11 @@ export function selectRun(artifacts: Artifact[], lookup: (id: number) => Origin)
   throw new Error('No retained publication evidence from Release on main. Inspect the original run before proceeding.');
 }
 
-export function releaseBody(tag: string, index: ImageIndex, tested: Record<string, string>, file: string, origin: Origin,
-  recovery?: string) {
+export function releaseBody(tag: string, index: ImageIndex, tested: Record<'amd64' | 'arm64', string>, file: string, origin: Origin,
+  recovery?: string, evidence: string[] = []) {
   assert.match(index.digest, digest);
   assert.equal(index.manifests.length, 2);
-  for (const arch of ['amd64', 'arm64']) {
+  for (const arch of ['amd64', 'arm64'] as const) {
     const entry = index.manifests.find(m => m.platform.os === 'linux' && m.platform.architecture === arch);
     assert.ok(entry, 'Missing linux/' + arch);
     assert.match(entry.digest, digest);
@@ -64,30 +65,27 @@ export function releaseBody(tag: string, index: ImageIndex, tested: Record<strin
     'Pin `' + registry + '@' + index.digest + '` for Linux AMD64 and ARM64.', '',
     '[Compatibility and rollback checks](' + repo + '/actions/runs/' + origin.id + ') · ' +
     '[Changelog](' + source + '/CHANGELOG.md) · [Staging guide](' + source + '/docs/migration.md)', '',
-    ...results,
+    ...evidence, ...results,
     '```json', JSON.stringify(compatibility(testedPins, registry + '@' + index.digest, tested, origin.id), null, 2), '```', '',
     '```', ...file.split('\n').filter(line => /^ARG [A-Z0-9_]+=/.test(line)), '```',
   ].join('\n');
 }
 
-function nextStep(tag: string, notes: Notes | undefined, body: string, sha: string, file: string, recovery?: string) {
+export function nextStep(tag: string, notes: Notes | undefined, body: string, sha: string, assets: ReadonlyMap<string, string>) {
   if (!notes) return 'create';
   assert.ok(notes.tag_name === tag && notes.target_commitish === sha && !notes.prerelease &&
     [body, body.replace(/```json\n[^]+?\n```\n\n/, '')].includes(notes.body.replaceAll('\r\n', '\n').trim()),
     'Refusing to change conflicting release metadata');
-  const files = { Dockerfile: file, 'recovery.json': recovery };
-  assert.ok(notes.assets.every(asset => asset.name === 'Dockerfile' ||
-    (asset.name === 'recovery.json' && recovery !== undefined)), 'Unexpected release assets');
-  for (const name of ['Dockerfile', 'recovery.json'] as const) {
-    const content = files[name];
-    if (content === undefined) continue;
-    const assets: Notes['assets'] = notes.assets.filter(item => item.name === name);
-    assert.ok(assets.length <= 1, 'Duplicate release asset ' + name);
-    if (!assets.length) {
-      assert.ok(notes.draft, 'Published release is missing ' + name);
-      return name;
-    }
-    assert.equal(assets[0].digest, 'sha256:' + Bun.CryptoHasher.hash('sha256', content, 'hex'));
+  const missing = new Set(assets.keys());
+  for (const asset of notes.assets) {
+    assert.ok(assets.has(asset.name), 'Unexpected release asset ' + asset.name);
+    assert.ok(missing.delete(asset.name), 'Duplicate release asset ' + asset.name);
+    assert.equal(asset.digest, assets.get(asset.name), 'Conflicting release asset ' + asset.name);
+  }
+  const [name] = missing;
+  if (name) {
+    assert.ok(notes.draft, 'Published release is missing ' + name);
+    return name;
   }
   return notes.draft ? 'publish' : 'done';
 }
@@ -117,29 +115,36 @@ export function reconcile(tag: string, command = run, delay = Bun.sleepSync) {
       '--format', '{{json .Manifest}}'], 60_000));
     const reportPath = join(directory, 'recovery.json');
     const recovery = existsSync(reportPath) ? readFileSync(reportPath, 'utf8') : undefined;
-    const body = releaseBody(tag, index, tested, file, origin, recovery);
+    if (tested.evidenceVersion === 1) assert.ok(recovery, 'Missing recovery.json for signed release');
+    const evidence = verifyPublication(directory, tag, index.digest, tested, origin, command);
+    const body = releaseBody(tag, index, tested, file, origin, recovery, evidence.lines);
+    const files = ['Dockerfile', ...(recovery === undefined ? [] : ['recovery.json']), ...evidence.files];
+    const assets = new Map(files.map(name => [
+      name, 'sha256:' + Bun.CryptoHasher.hash('sha256', readFileSync(join(directory, name)), 'hex'),
+    ]));
     const release = (action: string, ...rest: string[]) =>
       command(['gh', 'release', action, tag, '--repo', repository, ...rest], 60_000);
-    const order = { create: 1, Dockerfile: 2, 'recovery.json': 3, publish: 4, done: 5 };
-    let lastWrite: keyof typeof order | undefined;
+    const order = ['create', ...files, 'publish', 'done'];
+    let lastWrite = -1;
     let retries = 0;
     for (;;) {
       const all: Notes[] = JSON.parse(command(['gh', 'api', '--paginate', '--slurp',
         'repos/' + repository + '/releases?per_page=100'], 60_000)).flat();
       const matches: Notes[] = all.filter(n => n.tag_name === tag);
       assert.ok(matches.length <= 1, 'Multiple releases for ' + tag);
-      const step = nextStep(tag, matches[0], body, origin.head_sha, file, recovery);
-      if (lastWrite && order[step] <= order[lastWrite]) {
-        assert.ok(retries < 5, 'Release did not converge after ' + lastWrite + ' for ' + tag);
+      const step = nextStep(tag, matches[0], body, origin.head_sha, assets);
+      const position = order.indexOf(step);
+      if (position <= lastWrite) {
+        assert.ok(retries < 5, 'Release did not converge after ' + order[lastWrite] + ' for ' + tag);
         delay(500 * 2 ** retries++);
         continue;
       }
       console.log(tag, step);
       if (step === 'done') break;
       if (step === 'create') release('create', '--target', origin.head_sha, '--title', 'Medbun ' + tag, '--notes', body, '--draft');
-      if (step === 'Dockerfile' || step === 'recovery.json') release('upload', join(directory, step));
+      if (assets.has(step)) release('upload', join(directory, step));
       if (step === 'publish') release('edit', '--draft=false', '--latest=false');
-      lastWrite = step;
+      lastWrite = position;
       retries = 0;
     }
   } finally {
