@@ -9,6 +9,9 @@ on:
       - 'Dockerfile'
       - '.dockerignore'
       - 'compose.resilience.yaml'
+      - 'compose.rollback.yaml'
+      - 'server-config.json'
+      - 'examples/compose.medbun.yaml'
       - 'examples/compose.supervised.yaml'
       - '.github/workflows/resilience.yml'
   schedule:
@@ -23,6 +26,32 @@ on:
 permissions:
   contents: read
 jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bun
+      - name: Build Medbun and pull the matching official image
+        run: |
+          bun release.ts build
+          docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
+      - name: Compare PostgreSQL recovery during writes
+        env:
+          MEDBUN_BINARY_ENCODING: ${{ inputs.encoding || 'br' }}
+        run: bun resilience-compare.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: postgres-comparison-${{ matrix.runner }}
+          path: artifacts/recovery.json
+          if-no-files-found: error
   recovery:
     name: ${{ matrix.mode.name }} (${{ matrix.runner }})
     strategy:
