@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { publishedImage, registry, tag, verifyImage } from './published.ts';
 import { reconcile, releaseBody, selectRun } from './reconcile.ts';
 import { PINNED, ROOT } from './release.ts';
+import { type Comparison, trials } from './resilience-report.ts';
 
 const origin = { id: 17, path: '.github/workflows/release.yml', head_sha: 'a'.repeat(40), head_branch: 'main', event: 'schedule' };
 const artifact = { expired: false, workflow_run: { ...origin, repository_id: 1, head_repository_id: 1 } };
@@ -17,7 +18,8 @@ const body = releaseBody(tag, index, tested, file, origin);
 const notes = { body, tag_name: tag, target_commitish: origin.head_sha, draft: false, prerelease: false };
 const reference = registry + '@' + index.digest;
 
-function publication({ interrupt = false } = {}) {
+function publication({ interrupt = false, recovery }: { interrupt?: boolean; recovery?: string } = {}) {
+  const expected = releaseBody(tag, index, tested, file, origin, recovery);
   const changes: string[] = [];
   const assets: { name: string; digest: string }[] = [];
   const releases: (typeof notes & { assets: typeof assets })[] = [];
@@ -39,18 +41,20 @@ function publication({ interrupt = false } = {}) {
       const dir = args[args.indexOf('-D') + 1];
       writeFileSync(join(dir, 'Dockerfile'), file);
       writeFileSync(join(dir, 'images.json'), JSON.stringify(tested));
+      if (recovery) writeFileSync(join(dir, 'recovery.json'), recovery);
       return '';
     }
     if (action !== 'release' || args[3] !== tag) throw new Error('Unexpected command');
     if (subcommand === 'create') {
       expect(args).toContain('--draft');
       expect(args[args.indexOf('--target') + 1]).toBe(origin.head_sha);
-      expect(args[args.indexOf('--notes') + 1]).toBe(body);
-      releases.push({ ...notes, draft: true, assets });
+      expect(args[args.indexOf('--notes') + 1]).toBe(expected);
+      releases.push({ ...notes, body: expected, draft: true, assets });
     } else if (subcommand === 'upload') {
       const content = readFileSync(args.at(-1)!, 'utf8');
-      expect(content).toBe(file);
-      assets.push({ name: 'Dockerfile', digest: 'sha256:' + Bun.CryptoHasher.hash('sha256', content, 'hex') });
+      const name = basename(args.at(-1)!);
+      expect(name === 'Dockerfile' ? file : recovery).toBe(content);
+      assets.push({ name, digest: 'sha256:' + Bun.CryptoHasher.hash('sha256', content, 'hex') });
     } else if (subcommand === 'edit') {
       expect(args).toContain('--draft=false');
       releases[0].draft = false;
@@ -149,4 +153,46 @@ test('the release publishes verified compatibility metadata and still resolves o
   expect(publishedImage({ ...notes, body: body.replace(block![0], '') })).toBe(reference);
   expect(() => publishedImage({ ...notes, body: body.replace('passed', 'failed') })).toThrow();
   expect(() => publishedImage({ ...notes, body: body.replace(tested.arm64, 'wrong') })).toThrow();
+});
+
+function comparison(architecture: 'amd64' | 'arm64'): Comparison {
+  const images = {
+    bun: { id: 'sha256:' + '1'.repeat(64), reference: 'medbun:' + tag, manifest: tested[architecture] },
+    node: { id: 'sha256:' + '2'.repeat(64), manifest: 'sha256:' + '3'.repeat(64) },
+  };
+  return {
+    architecture, pins: PINNED, images,
+    trials: trials.map(([runtime, mode]) => ({ runtime, mode, exitCode: 1 })),
+  };
+}
+
+test('release keeps both platform reports and resumes a partially uploaded draft', () => {
+  const reports = [comparison('amd64'), comparison('arm64')];
+  const recovery = JSON.stringify(reports);
+  const { command, changes, releases, assets } = publication({ interrupt: true, recovery });
+  for (const action of ['create', 'upload', 'upload', 'edit']) {
+    expect(() => reconcile(tag, command)).toThrow('Interrupted after ' + action);
+  }
+  reconcile(tag, command);
+  reconcile(tag, command);
+  expect(changes).toEqual(['create', 'upload', 'upload', 'edit']);
+  expect(assets.map(asset => asset.name)).toEqual(['Dockerfile', 'recovery.json']);
+  expect(publishedImage(releases[0])).toBe(reference);
+  for (const report of reports) {
+    expect(releases[0].body).toContain('Linux ' + report.architecture.toUpperCase());
+    expect(releases[0].body).toContain(report.images.node.manifest);
+  }
+  expect(releases[0].body).toContain('incomplete');
+  assets[1].digest = tested.amd64;
+  expect(() => reconcile(tag, command)).toThrow();
+});
+
+test('reject incomplete platform sets and recovery for another image or set of pins', () => {
+  const amd = comparison('amd64');
+  const arm = comparison('arm64');
+  for (const reports of [[amd], [arm, amd], [amd, amd],
+    [amd, { ...arm, pins: { ...PINNED, MEDPLUM_COMMIT: 'f'.repeat(40) } }],
+    [amd, { ...arm, images: amd.images }]]) {
+    expect(() => releaseBody(tag, index, tested, file, origin, JSON.stringify(reports))).toThrow();
+  }
 });

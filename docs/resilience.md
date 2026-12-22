@@ -9,6 +9,29 @@ bun resilience.ts
 
 The default run is strict. If the server exits during a dependency outage, it stays down and the run fails. The [rehearsal](../resilience.ts) creates a uniquely named Compose project with synthetic data, an internal network and no published ports. Redis uses an append-only file for this test. The script stops services only in this project. It removes its containers and volumes on exit.
 
+## Compare PostgreSQL recovery on Bun and Node
+
+Build Medbun as above and pull the official image pinned in the same Dockerfile.
+
+```sh
+docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
+MEDBUN_BINARY_ENCODING=br bun resilience-compare.ts
+```
+
+The [comparison](../resilience-compare.ts) stops PostgreSQL during Patient writes in four fresh Compose projects on one host. Both runtimes use the same Bun traffic client, PostgreSQL, Redis and server configuration. Each image runs once with restarts disabled and once under Docker supervision. The command runs all four trials, writes `artifacts/recovery.json` and exits with an error if any trial failed.
+
+To test a published image, pull the exact Medbun index reference from its release notes. Set `MEDBUN_RECOVERY_IMAGE` to that `ghcr.io/yllaw/medbun@sha256:…` reference before running the comparison. Use a checkout with matching Dockerfile pins. The command queries the registry for the native Linux manifest of each pinned index. A local build has only a local image ID until publication.
+
+To repeat one trial, run `bun resilience.ts --postgres-only --runtime node` or substitute `bun` for `node`. Add `--supervised` for the restart test. The full service and restore rehearsal still runs by default.
+
+### Read the comparison
+
+Check the strict row first. `survived` means the original process stayed up. `exited` means it stopped. A supervised row distinguishes an `observed` exit from an `injected` exit. Only an observed restart with exit code 1 and an uncaught PostgreSQL shutdown error counts as recovery from that error. An injected restart tests Docker's restart policy. A single trial can miss the shutdown race.
+
+The first-write time starts when the client sees the PostgreSQL start signal. The client searches for every acknowledged Patient by identifier and requires exactly one match with the original resource ID. Timeouts and transport errors leave the write outcome uncertain. The client searches for those identifiers separately, reports how many it found and rejects duplicates. A question mark means verification did not finish. See `process.json` for exits and `postgres.json` for traffic under the run's `evidence/` directory.
+
+The [Resilience workflow](../.github/workflows/resilience.yml) publishes a job summary and JSON artifact per architecture, including failures. For new releases, the [release workflow](../.github/workflows/release.yml) pairs the reports with the tested images before publishing. The release notes show each platform's Bun and Node manifests. Download `recovery.json` from that release for the detailed results. A reported failure stays visible and does not block publication. Missing or inconsistent report files stop the release. Older releases may have no report.
+
 ## What to expect
 
 A separate client creates Patients throughout three planned interruptions. The test stops Medbun, PostgreSQL and Redis one at a time. It confirms a clean exit and waits for two requests to finish while the service is stopped before restarting it. Writes use fresh connections and a three-second deadline. Failed requests can include HTTP 400 while PostgreSQL shuts down. The client records each outcome and never retries a Patient identifier.
@@ -57,6 +80,6 @@ If the [Docker event history](https://docs.docker.com/reference/cli/docker/syste
 
 Each service report counts attempts and errors during interruption and recovery. `duringOutage` counts attempts completed while the service was confirmed down. `recoveryMs` measures time from the client observing the start signal until the first successful write. The report also lists cumulative verified writes and Task effects.
 
-A timeout leaves the outcome of that unacknowledged write unknown. The test checks completed queue effects and fresh deliveries. It cannot establish whether in-flight jobs survive a crash, whether late retries occur, or how long a production restore takes. Use your own staging data volumes, routing and backup procedures to measure recovery objectives.
+Read-back records the outcome of ambiguous writes at the time of the search. The test checks completed queue effects and fresh deliveries. It cannot establish whether in-flight jobs survive a crash, whether late retries occur, or how long a production restore takes. Use your own staging data volumes, routing and backup procedures to measure recovery objectives.
 
 The Resilience workflow runs each Monday, on request, and on pull requests that change the rehearsal, server packaging or Brotli handling. Each architecture runs strict and supervised jobs separately. Each job uploads the JSON reports without the database or binary files.
