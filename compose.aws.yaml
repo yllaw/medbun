@@ -1,0 +1,30 @@
+x-config: &config
+  AWS_ENDPOINT_URL_SSM: http://aws:8080
+  AWS_ENDPOINT_URL_SECRETS_MANAGER: http://aws:8080
+  MEDPLUM_PORT: "8103"
+  MEDPLUM_BASE_URL: http://server:8103/
+
+services:
+  aws:
+    image: ${MEDBUN_IMAGE:?Run bun aws.ts}
+    init: true
+    pull_policy: never
+    entrypoint: [bun, /probe/aws-config.ts]
+    volumes:
+      - ./aws-config.ts:/probe/aws-config.ts:ro
+      - ./server-config.json:/probe/server-config.json:ro
+    networks: [isolated]
+    healthcheck:
+      test: [CMD, bun, -e, "fetch('http://localhost:8080/audit').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+  blue:
+    depends_on: [aws, postgres, redis, storage]
+    command: ["aws:/medbun/blue/,env"]
+    environment: *config
+  green:
+    depends_on: [aws, postgres, redis, storage]
+    image: ${NODE_IMAGE:?Run bun aws.ts}
+    command: ["aws:/medbun/green/,env"]
+    environment: *config

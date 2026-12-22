@@ -5,6 +5,12 @@ on:
       - 'distributed.ts'
       - 'distributed-probe.ts'
       - 'compose.distributed.yaml'
+      - 'aws*.ts'
+      - 'compose.aws.yaml'
+      - 'binary.ts'
+      - 'api.ts'
+      - 'compose.yaml'
+      - 'server-config.json'
       - 'replacement*.ts'
       - 'test-stack.ts'
       - 'fixture.ts'
@@ -21,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
-        scenario: [distributed, replacement]
+        scenario: [distributed, replacement, aws]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -31,14 +37,18 @@ jobs:
       - uses: ./.github/actions/bun
       - name: Build the pinned server image
         run: bun release.ts build
+      - name: Pull the matching Node.js server
+        if: matrix.scenario != 'distributed'
+        run: docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
       - name: Replace both replicas and verify shared data
         if: matrix.scenario == 'distributed'
         run: bun distributed.ts
       - name: Replace a worker between subscription attempts
         if: matrix.scenario == 'replacement'
-        run: |
-          docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
-          bun replacement.ts
+        run: bun replacement.ts
+      - name: Rehearse AWS configuration and storage with mixed replicas
+        if: matrix.scenario == 'aws'
+        run: bun aws.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always() && matrix.scenario == 'replacement'
         with:
