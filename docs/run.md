@@ -56,6 +56,24 @@ The original Node image must reopen the same data without a restore. Each runtim
 
 Look for `Rollback passed`. The command removes its own containers, network and database volume on exit. The synthetic files and JSON results stay under `artifacts/medbun-rollback-<id>/`. The release workflow requires this rehearsal on both architectures.
 
+## Replace a worker between subscription attempts
+
+Build Medbun and pull the matching official image as in [Rehearse rollback](#rehearse-rollback). Then run the [replacement test](../replacement.ts).
+
+```sh
+bun replacement.ts
+```
+
+The test replaces Bun with Bun, rolls back from Bun to Node, and replaces Node with Node as a control. Each pair gets its own isolated Compose project. Both workers in a pair use the same PostgreSQL database, Redis queue, and file store.
+
+1. A Bot creates an in-progress Task and throws. After the first server exits cleanly, Redis must still hold one delayed subscription job for that Patient.
+2. A fresh server must finish the same job on the second attempt. The probe checks that the marker still matches only the original Task. Its history must show exactly two versions for the same Patient, first `in-progress` and then `completed`.
+3. After the replacement exits, the test checks that the subscription queue has no pending or failed jobs.
+
+Inspect `pending.json` and `result.json` under each `artifacts/medbun-replacement-<id>/` directory for Task, job, and container IDs and timestamps. The command runs all pairs and exits with an error if any pair fails. The [Distributed deployment workflow](../.github/workflows/distributed.yml) saves these reports on Linux AMD64 and ARM64.
+
+This test covers a clean stop with a delayed retry. It leaves crashes during Bot execution and concurrent workers untested. Keep draining jobs before a production switch.
+
 ## Test outages and restore a backup
 
 Run the [resilience rehearsal](resilience.md) to interrupt writes, recover each service, and verify a restored database and binary directory. Use [supervised recovery](resilience.md#test-supervised-recovery) to check that Docker restarts the server during a PostgreSQL outage.
