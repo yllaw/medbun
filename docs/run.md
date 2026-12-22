@@ -29,6 +29,10 @@ The [comparison](../differential.ts) generates 12 synthetic scenarios once and r
 
 Each server must return the expected status and persisted data. The comparison checks response status, content type and FHIR JSON, including error details, references and result order. It gives known runtime-generated IDs consistent names and ignores server update times and request tracing metadata. The command saves the inputs and normalized responses under `artifacts/medbun-differential-<id>/` for each runtime and removes its containers, network and database volume.
 
+The [delegated access check](../authorization-probe.ts) runs once per server. A project client acts on behalf of a non-admin Practitioner. The check reads and updates a Patient, then verifies the calling application in `meta.author`, the Practitioner in `meta.onBehalfOf` and both original organizations in `meta.accounts`. Reads and updates of another project's Patient must return 404. The other project verifies that its Patient is unchanged.
+
+The check repeats the update with a stale `If-Match` version, first alone and then after a create in a transaction. Both requests must return 412. The project reads the Patient and searches for the new identifier to rule out partial writes. The same transaction with the current version must update the Patient and create exactly one match.
+
 ### Replay a failure
 
 Both suites default to seed `20261220` locally. CI uses the GitHub Actions run number, so a rerun keeps the same cases. Set `MEDBUN_TEST_SEED` to the signed 32-bit integer from the failing run. For example, to reproduce run 42 on the same commit and image pins, use
@@ -38,7 +42,7 @@ MEDBUN_TEST_SEED=42 bun test --aot properties.test.ts
 MEDBUN_TEST_SEED=42 bun differential.ts
 ```
 
-For a mismatch, compare the named case and step in the two `results.json` files. Keep a small regression test for any bug you fix.
+For a mismatch, compare the named step in each runtime's `results.json` for generated cases or `authorization.json` for delegated access and transaction checks. Keep a small regression test for any bug you fix.
 
 ## Rehearse rollback
 

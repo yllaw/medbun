@@ -48,7 +48,7 @@ jobs:
           bun prototype.ts native
       - name: Rehearse Node to Medbun and back without restoring state
         run: bun rollback.ts
-      - name: Compare generated FHIR requests against the official Node.js server
+      - name: Compare FHIR requests, delegated access and transactions with the official Node.js server
         env:
           MEDBUN_TEST_SEED: ${{ github.run_number }}
         run: bun differential.ts

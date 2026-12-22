@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import * as fc from 'fast-check';
 import { assertObject } from './api.ts';
-import { expectedStatus } from './differential-probe.ts';
+import { authorizationStatus, expectedStatus } from './differential-probe.ts';
 import { RUNTIMES, type Runtime } from './prototype.ts';
 import { testSeed } from './test-seed.ts';
 import { withTestStack } from './test-stack.ts';
@@ -21,28 +21,34 @@ export async function generateCases(seed: number) {
 
 export type Scenario = Awaited<ReturnType<typeof generateCases>>[number];
 
-export function compareResults(cases: Scenario[], node: unknown, bun: unknown) {
-  assert.ok(cases.length, 'Expected at least one FHIR scenario');
-  assert.ok(Array.isArray(node) && Array.isArray(bun));
-  assert.equal(node.length, cases.length, 'Incomplete Node.js results');
-  assert.equal(bun.length, cases.length, 'Incomplete Medbun results');
-  for (const [i, input] of cases.entries()) {
-    const reference: unknown = node[i];
-    const candidate: unknown = bun[i];
-    assertObject(reference);
-    assertObject(candidate);
-    for (const [name, status] of Object.entries(expectedStatus)) {
-      try {
-        const expected: unknown = reference[name];
-        assertObject(expected);
-        assert.equal(expected.status, status);
-        assertObject(expected.body);
-        assert.deepEqual(candidate[name], expected);
-      } catch (cause) {
-        throw new Error(`FHIR comparison failed at case ${i + 1}, ${name}: ${JSON.stringify(input)}`, { cause });
-      }
+function compareSteps(label: string, statuses: Record<string, number>, node: unknown, bun: unknown, input?: Scenario) {
+  assertObject(node);
+  assertObject(bun);
+  for (const [name, status] of Object.entries(statuses)) {
+    try {
+      const expected: unknown = node[name];
+      assertObject(expected);
+      assert.equal(expected.status, status);
+      assertObject(expected.body);
+      assert.deepEqual(bun[name], expected);
+    } catch (cause) {
+      const detail = input ? `: ${JSON.stringify(input)}` : '';
+      throw new Error(`FHIR comparison failed at ${label}, ${name}${detail}`, { cause });
     }
   }
+}
+
+export function compareResults(cases: Scenario[], node: unknown, bun: unknown) {
+  assert.ok(cases.length, 'Expected at least one FHIR scenario');
+  assertObject(node);
+  assertObject(bun);
+  assert.ok(Array.isArray(node.cases) && Array.isArray(bun.cases));
+  assert.equal(node.cases.length, cases.length, 'Incomplete Node.js results');
+  assert.equal(bun.cases.length, cases.length, 'Incomplete Medbun results');
+  for (const [i, input] of cases.entries()) {
+    compareSteps(`case ${i + 1}`, expectedStatus, node.cases[i], bun.cases[i], input);
+  }
+  compareSteps('authorization', authorizationStatus, node.authorization, bun.authorization);
 }
 
 if (import.meta.main) {
@@ -53,10 +59,13 @@ if (import.meta.main) {
     await withTestStack('differential', async (directory, probe) => {
       console.log(`${engine} evidence in ${directory}`);
       await Bun.write(join(directory, 'cases.json'), JSON.stringify(cases, null, 2));
-      results[engine] = await probe(engine, 'differential-probe.ts');
-      await Bun.write(join(directory, 'results.json'), JSON.stringify(results[engine], null, 2));
+      const result = await probe(engine, 'differential-probe.ts');
+      assertObject(result);
+      results[engine] = result;
+      await Bun.write(join(directory, 'results.json'), JSON.stringify(result.cases, null, 2));
+      await Bun.write(join(directory, 'authorization.json'), JSON.stringify(result.authorization, null, 2));
     });
   }
   compareResults(cases, results.node, results.bun);
-  console.log(`Node.js and Medbun matched on ${cases.length} generated FHIR scenarios.`);
+  console.log(`Node.js and Medbun matched on ${cases.length} generated FHIR scenarios, delegated access and transaction rollback.`);
 }
