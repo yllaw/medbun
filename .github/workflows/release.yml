@@ -99,6 +99,11 @@ jobs:
             mv updated.json images.json
             docker image rm "medbun:$TAG" "$image:$TAG-$arch"
           done
+          jq -es --slurpfile images images.json --arg tag "medbun:$TAG" '
+            map(select(.images.bun.reference == $tag and .images.bun.manifest == null)
+              | .images.bun.manifest = $images[0][.architecture])
+            | select(map(.architecture) == ["amd64", "arm64"])
+          ' tested-amd64/recovery.json tested-arm64/recovery.json > recovery.json
       - name: Preserve the tested digests and pins before exposing the combined tag
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -106,6 +111,7 @@ jobs:
           path: |
             Dockerfile
             images.json
+            recovery.json
           if-no-files-found: error
           overwrite: true
       - name: Publish the combined index

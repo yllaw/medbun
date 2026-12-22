@@ -77,6 +77,12 @@ jobs:
       - name: Stop the test containers
         if: always()
         run: bun prototype.ts stop
+      - name: Record strict and supervised PostgreSQL results for the release
+        if: inputs.publish_tag != ''
+        continue-on-error: true
+        env:
+          MEDBUN_BINARY_ENCODING: br
+        run: bun resilience-compare.ts
       - name: Save the tested image
         if: inputs.publish_tag != ''
         env:
@@ -85,12 +91,16 @@ jobs:
         run: |
           test "$(bun release.ts image)" = "medbun:$TAG"
           test "$(docker inspect -f '{{.Os}}/{{.Architecture}}' "medbun:$TAG")" = "linux/$ARCH"
+          test "$(docker image inspect -f '{{.Id}}' "medbun:$TAG")" = "$(jq -er .images.bun.id artifacts/recovery.json)"
+          cp artifacts/recovery.json "$RUNNER_TEMP/recovery.json"
           docker image save --platform "linux/$ARCH" -o "$RUNNER_TEMP/image.tar" "medbun:$TAG"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: inputs.publish_tag != ''
         with:
           name: tested-${{ matrix.arch }}
-          path: ${{ runner.temp }}/image.tar
+          path: |
+            ${{ runner.temp }}/image.tar
+            ${{ runner.temp }}/recovery.json
           if-no-files-found: error
           compression-level: 1
           retention-days: 1

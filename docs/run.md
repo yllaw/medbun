@@ -76,7 +76,7 @@ This test covers a clean stop with a delayed retry. It leaves crashes during Bot
 
 ## Test outages and restore a backup
 
-Run the [resilience rehearsal](resilience.md) to interrupt writes, recover each service, and verify a restored database and binary directory. Use [supervised recovery](resilience.md#test-supervised-recovery) to check that Docker restarts the server during a PostgreSQL outage.
+Run the [resilience rehearsal](resilience.md) to interrupt writes, recover each service, and verify a restored database and binary directory. [Compare PostgreSQL recovery on Bun and Node](resilience.md#compare-postgresql-recovery-on-bun-and-node) to see which processes survive and how Docker handles each restart.
 
 ## Build and seed
 

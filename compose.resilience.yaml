@@ -8,6 +8,7 @@ services:
     environment:
       BUN_CONFIG_DNS_TIME_TO_LIVE_SECONDS: "1"
       MEDBUN_BINARY_ENCODING: ${MEDBUN_BINARY_ENCODING:-identity}
+      MEDBUN_POSTGRES_ONLY: ${MEDBUN_POSTGRES_ONLY:-0}
     volumes:
       - .:/prototype:ro
       - ${RESILIENCE_EVIDENCE:?Run bun resilience.ts}:/evidence
