@@ -1,5 +1,11 @@
 # Medbun packaging changes
 
+## r3
+
+- Keep the Medplum 5.3.1 and Bun 1.5.0 pins from r2.
+- Sign the image index provenance and an SPDX SBOM for each Linux platform, AMD64 and ARM64.
+- Link each platform digest to its [test evidence](docs/release-evidence.md#read-the-evidence) and include a [release verification guide](docs/release-evidence.md).
+
 ## r2
 
 - Fix [Brotli downloads](docs/resilience.md#check-binary-transfer-encoding) that could stall on Bun 1.5.0 when the HTTP response had no bytes waiting to drain.
