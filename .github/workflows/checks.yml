@@ -48,7 +48,7 @@ jobs:
           bun lint
           bun test --aot metrics.test.ts soak.test.ts release.test.ts upstream.test.ts telemetry.test.ts \
             migration.test.ts switch.test.ts synthetic.test.ts rollback.test.ts doctor.test.ts brotli.test.ts compatibility.test.ts \
-            resilience-*.test.ts properties.test.ts differential.test.ts publication.test.ts \
+            resilience-*.test.ts aws-config.test.ts properties.test.ts differential.test.ts publication.test.ts \
             benchmark.test.ts oha.test.ts
       - name: Run the standalone CLI outside the source tree
         run: |

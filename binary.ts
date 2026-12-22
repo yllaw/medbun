@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { assertObject, baseUrl, resourceId } from './api.ts';
+import { assertObject, baseUrl, ok, resourceId } from './api.ts';
 
 const contentType = 'application/octet-stream';
 const endpoint = `${baseUrl}/fhir/R4/Binary`;
@@ -36,4 +36,30 @@ export async function verifyBinaryResponse(response: Response, file: BinaryFile)
   const bytes = await response.bytes();
   assert.equal(bytes.length, file.size, 'Stored binary length changed');
   assert.equal(Bun.CryptoHasher.hash('sha256', bytes, 'hex'), file.sha256, 'Stored binary content changed');
+}
+
+export async function signedBinaryUrl(access: string, id: string, method: 'PUT' | 'GET') {
+  const query = method === 'PUT' ? '?upload=true' : '';
+  const result = await ok(access, `/fhir/R4/Binary/${id}/$presigned-url${query}`);
+  assert.ok(Array.isArray(result.parameter));
+  const [output] = result.parameter;
+  assertObject(output);
+  assert.equal(output.name, 'url');
+  const url = output.valueUri;
+  assert.ok(typeof url === 'string' && url.startsWith(`${baseUrl}/storage/${id}/`));
+  assert.ok(new URL(url).searchParams.get('Signature'), 'Missing Binary signature');
+  return url;
+}
+
+export async function verifyStoredBinary(access: string, file: BinaryFile, url: string) {
+  await verifyBinary(access, file);
+  const download = await fetch(url, { signal: AbortSignal.timeout(30_000), redirect: 'error' });
+  assert.equal(download.status, 200, 'Previously signed URL failed on this replica');
+  await verifyBinaryResponse(download, file);
+
+  const store = new Bun.S3Client({ bucket: 'medbun', endpoint: Bun.env.AWS_ENDPOINT_URL_S3 });
+  const objects = await store.list({ prefix: `binary/${file.id}/` });
+  assert.ok(objects.contents && objects.contents.length === 1, 'Expected one stored S3 object for the Binary');
+  const signed = store.presign(objects.contents[0].key);
+  await verifyBinaryResponse(await fetch(signed, { signal: AbortSignal.timeout(30_000), redirect: 'error' }), file);
 }

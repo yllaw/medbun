@@ -76,7 +76,7 @@ The test replaces Bun with Bun, rolls back from Bun to Node, and replaces Node w
 
 Inspect `pending.json` and `result.json` under each `artifacts/medbun-replacement-<id>/` directory for Task, job, and container IDs and timestamps. The command runs all pairs and exits with an error if any pair fails. The [Distributed deployment workflow](../.github/workflows/distributed.yml) saves these reports on Linux AMD64 and ARM64.
 
-This test covers a clean stop with a delayed retry. It leaves crashes during Bot execution and concurrent workers untested. Keep draining jobs before a production switch.
+This test covers a clean stop with a delayed retry. To run both workers together, [test AWS configuration with Bun and Node](distributed.md#test-aws-configuration-with-bun-and-node). Neither test covers crashes during Bot execution. Keep draining jobs before a production switch.
 
 ## Test outages and restore a backup
 

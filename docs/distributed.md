@@ -20,6 +20,23 @@ Each probe runs inside its target replica. The name `server` resolves to loopbac
 
 Expect `Distributed deployment passed both rolling replacements.` after cleanup. A failed check exits with a nonzero status. The script removes its containers, volumes, and temporary files on success or failure.
 
+## Test AWS configuration with Bun and Node
+
+Build Medbun and pull the matching official Node image as in [Rehearse rollback](run.md#rehearse-rollback). Then run the mixed replica test.
+
+```sh
+bun aws.ts
+```
+
+The [Compose override](../compose.aws.yaml) adds a local [AWS configuration service](../aws-config.ts) to the isolated stack. You need no AWS account or credentials. The service generates one encrypted signing key for the run. Both images use Medplum's `aws:…,env` loader.
+
+1. Each image reads two Parameter Store pages and fetches the database secret from Secrets Manager. With the required Redis secret missing, startup must fail with the expected error. The test checks the captured output for the synthetic password, key and passphrase without printing the logs.
+2. With both secrets available, each image must serve requests and sign URLs on port `8103`. The environment overrides both the port and the base URL from Parameter Store, which specify `9103`. The test counts page and secret requests again after each replacement.
+3. Bun signs Medplum upload and download URLs for a Binary. Node accepts the PUT. The test repeats this in reverse after replacing Bun. It checks the media type, length and SHA-256 through FHIR, the original signed download URL and a direct S3 read from SeaweedFS.
+4. Before each replacement, a Bot leaves a Task in progress. Either worker can make the first attempt. After the outgoing process exits cleanly, Redis must still hold the delayed job. The surviving worker must complete the same Task on the second attempt and drain the queue. Each replacement must read all earlier uploads.
+
+Look for `AWS configuration and mixed replica checks passed.` after cleanup. The rehearsal leaves AWS task credentials, IAM policies and managed AWS services untested.
+
 ## How to interpret a result
 
 If a signed URL fails on a peer, check that both replicas use the same signing key and passphrase. The rehearsal keeps both values only for the run. In staging, keep them stable through replacements and verify existing downloads before restoring traffic.
