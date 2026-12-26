@@ -20,16 +20,17 @@ function imageId(image: string) {
 }
 
 export async function withTestStack(
-  kind: 'rollback' | 'differential' | 'replacement',
+  kind: 'rollback' | 'differential' | 'replacement' | 'expunge',
   check: (directory: string, probe: Probe, stack: Stack) => Promise<void>,
+  references = { node: NODE_IMAGE, bun: IMAGE },
 ) {
-  const images = { node: imageId(NODE_IMAGE), bun: imageId(IMAGE) };
+  const images = { node: imageId(references.node), bun: imageId(references.bun) };
   const project = `medbun-${kind}-${crypto.randomUUID()}`;
   const directory = join(ARTIFACTS, project);
   const binary = join(directory, 'binary');
   mkdirSync(binary, { recursive: true });
   chmodSync(binary, 0o777);
-  const env = { ...Bun.env, ROLLBACK_STORAGE: binary, ROLLBACK_NODE_IMAGE: NODE_IMAGE, MEDBUN_IMAGE: IMAGE };
+  const env = { ...Bun.env, ROLLBACK_STORAGE: binary, ROLLBACK_NODE_IMAGE: references.node, MEDBUN_IMAGE: references.bun };
   const stack = ['docker', 'compose', '-p', project, '-f', 'compose.yaml', '-f', 'compose.rollback.yaml'];
   const candidate = [...stack, '-f', 'examples/compose.medbun.yaml'];
   const service = 'medplum-server';
