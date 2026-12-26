@@ -78,6 +78,29 @@ Inspect `pending.json` and `result.json` under each `artifacts/medbun-replacemen
 
 This test covers a clean stop with a delayed retry. To run both workers together, [test AWS configuration with Bun and Node](distributed.md#test-aws-configuration-with-bun-and-node). Neither test covers crashes during Bot execution. Keep draining jobs before a production switch.
 
+## Test delete delivery after expunge
+
+The [delete test](../expunge.ts) requires a published Medbun tag matching this checkout's Dockerfile pins. It uses Docker Compose and Buildx to run Medbun and official Node by Linux platform digest.
+
+```sh
+bun install --frozen-lockfile --ignore-scripts
+bun expunge.ts
+```
+
+Each handoff uses a disposable PostgreSQL database and Redis queue. Two Bot subscriptions match each of three synthetic DocumentReferences. The test waits for all six create effects, pauses subscription delivery, and issues version-checked deletes. Dispatch must enqueue six matching jobs before the test changes history.
+
+| Source version | Before replacement | After replacement | Delete Tasks |
+| --- | --- | --- | ---: |
+| Readable | Completed on attempt 1 | No further delivery | 2 |
+| Removed by FHIR `$expunge` | Delayed | Failed after the retry budget ran out | 0 |
+| Hidden by a PostgreSQL view for one attempt | Delayed | Completed on attempt 2 | 2 |
+
+The view leaves the original row intact. The test restores access before the new worker starts. This control checks that a transient missing version can recover. Treating every `Not found` as successful delivery would lose that notification.
+
+The probe uses BullMQ to promote delayed retries after replacement. It exercises the worker's attempt limit without measuring the normal backoff time. Each Bot writes a separate Task with the document ID, version, and interaction. No document content goes into the report.
+
+Read `artifacts/medbun-expunge-<id>/result.json` for the image digests, process lifetimes, job outcomes, remaining queue counts, and Bot effects. Compare `final.jobs[].state` from the event stream with `final.failed`, the count of failed records Redis still retains. The [Distributed deployment workflow](../.github/workflows/distributed.yml) uploads these reports for Linux AMD64 and ARM64.
+
 ## Test outages and restore a backup
 
 Run the [resilience rehearsal](resilience.md) to interrupt writes, recover each service, and verify a restored database and binary directory. [Compare PostgreSQL recovery on Bun and Node](resilience.md#compare-postgresql-recovery-on-bun-and-node) to see which processes survive and how Docker handles each restart.

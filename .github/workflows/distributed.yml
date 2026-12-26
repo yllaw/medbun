@@ -12,6 +12,9 @@ on:
       - 'compose.yaml'
       - 'server-config.json'
       - 'replacement*.ts'
+      - 'expunge*.ts'
+      - 'package.json'
+      - 'bun.lock'
       - 'test-stack.ts'
       - 'fixture.ts'
       - 'compose.rollback.yaml'
@@ -27,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
-        scenario: [distributed, replacement, aws]
+        scenario: [distributed, replacement, aws, expunge]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -36,9 +39,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/bun
       - name: Build the pinned server image
+        if: matrix.scenario != 'expunge'
         run: bun release.ts build
       - name: Pull the matching Node.js server
-        if: matrix.scenario != 'distributed'
+        if: matrix.scenario == 'replacement' || matrix.scenario == 'aws'
         run: docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
       - name: Replace both replicas and verify shared data
         if: matrix.scenario == 'distributed'
@@ -49,9 +53,12 @@ jobs:
       - name: Rehearse AWS configuration and storage with mixed replicas
         if: matrix.scenario == 'aws'
         run: bun aws.ts
+      - name: Deliver delete subscriptions across published images
+        if: matrix.scenario == 'expunge'
+        run: bun expunge.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always() && matrix.scenario == 'replacement'
+        if: always() && (matrix.scenario == 'replacement' || matrix.scenario == 'expunge')
         with:
-          name: replacement-${{ matrix.runner }}
-          path: artifacts/medbun-replacement-*/*.json
-          if-no-files-found: warn
+          name: ${{ matrix.scenario }}-${{ matrix.runner }}
+          path: artifacts/medbun-${{ matrix.scenario }}-*/*.json
+          if-no-files-found: error
