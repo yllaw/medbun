@@ -1,0 +1,41 @@
+x-worker: &worker
+  extends:
+    file: compose.distributed.yaml
+    service: blue
+
+services:
+  bun-a:
+    <<: *worker
+    hostname: bun-a
+  bun-b:
+    <<: *worker
+    hostname: bun-b
+  node-a:
+    <<: *worker
+    hostname: node-a
+    image: ${NODE_IMAGE:?Run bun live-switch.ts}
+  node-b:
+    <<: *worker
+    hostname: node-b
+    image: ${NODE_IMAGE:?Run bun live-switch.ts}
+  balancer:
+    image: haproxy:3.2-alpine@sha256:8599e41b8a250dbec0e12c70f3a824cd3e447354aacc0083c27cfbec8cd0bcf5
+    cpus: 1
+    mem_limit: 256m
+    volumes:
+      - ./live-switch.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      isolated:
+        aliases: [server]
+  traffic:
+    image: ${MEDBUN_IMAGE:?Run bun live-switch.ts}
+    init: true
+    pull_policy: never
+    entrypoint: [bun, /prototype/live-switch-probe.ts]
+    command: [traffic]
+    cpus: 1
+    mem_limit: 512m
+    volumes:
+      - .:/prototype:ro
+      - ${DISTRIBUTED_DIR:?Run bun live-switch.ts}:/scenario
+    networks: [isolated]

@@ -10,9 +10,9 @@ const expectations = {
 type Phase = keyof typeof expectations;
 type StreamEvent = Record<string, string>;
 
-export function openQueue() {
+export function openQueue(name = 'SubscriptionQueue') {
   const redis = new Bun.RedisClient('redis://redis:6379');
-  return Object.assign(new Queue('SubscriptionQueue', { connection: createBunRedisClient(redis), skipMetasUpdate: true }), { redis });
+  return Object.assign(new Queue(name, { connection: createBunRedisClient(redis), skipMetasUpdate: true }), { redis });
 }
 type SubscriptionQueue = ReturnType<typeof openQueue>;
 

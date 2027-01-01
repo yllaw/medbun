@@ -13,6 +13,11 @@ on:
       - 'server-config.json'
       - 'replacement*.ts'
       - 'expunge*.ts'
+      - 'live-switch*'
+      - 'compose.live-switch.yaml'
+      - 'shared-config.ts'
+      - 'resilience-writes.ts'
+      - 'metrics.ts'
       - 'package.json'
       - 'bun.lock'
       - 'test-stack.ts'
@@ -30,7 +35,7 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
-        scenario: [distributed, replacement, aws, expunge]
+        scenario: [distributed, replacement, aws, expunge, live-switch]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -42,7 +47,7 @@ jobs:
         if: matrix.scenario != 'expunge'
         run: bun release.ts build
       - name: Pull the matching Node.js server
-        if: matrix.scenario == 'replacement' || matrix.scenario == 'aws'
+        if: matrix.scenario == 'replacement' || matrix.scenario == 'aws' || matrix.scenario == 'live-switch'
         run: docker pull "$(sed -n 's/^ARG MEDPLUM_IMAGE=//p' Dockerfile)"
       - name: Replace both replicas and verify shared data
         if: matrix.scenario == 'distributed'
@@ -56,8 +61,11 @@ jobs:
       - name: Deliver delete subscriptions across published images
         if: matrix.scenario == 'expunge'
         run: bun expunge.ts
+      - name: Switch a live deployment to Bun and back under traffic
+        if: matrix.scenario == 'live-switch'
+        run: bun live-switch.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always() && (matrix.scenario == 'replacement' || matrix.scenario == 'expunge')
+        if: always() && (matrix.scenario == 'replacement' || matrix.scenario == 'expunge' || matrix.scenario == 'live-switch')
         with:
           name: ${{ matrix.scenario }}-${{ matrix.runner }}
           path: artifacts/medbun-${{ matrix.scenario }}-*/*.json

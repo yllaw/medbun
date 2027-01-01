@@ -1,6 +1,6 @@
 # Switch Medplum to Bun
 
-Try Medbun on a single Docker Compose server and return to the exact official Node.js image. Keep the same Medplum release, database, Redis, Binary store, web app, and ports.
+Try Medbun on a single Docker Compose server and return to the exact official Node.js image. Keep the same Medplum release, database, Redis, Binary store, web app, and ports. To replace two or more workers behind a load balancer while they serve traffic, [switch a live deployment](live-switch.md).
 
 ## Five-minute quickstart
 

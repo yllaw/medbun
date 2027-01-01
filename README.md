@@ -74,6 +74,7 @@ bun release.ts image
 ```
 
 - **Already running Medplum?** Use the [five-minute quickstart](docs/migration.md) for a published image. It covers custom Compose projects, Binary storage, and rollback. For a local source build, use [the container checks](docs/cli.md#inspect-a-local-build).
+- **Running two or more workers?** [Switch a live deployment](docs/live-switch.md) behind a load balancer without stopping traffic.
 - **Want to test rollback locally?** Run `bun rollback.ts` after building and pulling the matching official image. The [rehearsal](docs/run.md#rehearse-rollback) creates a separate synthetic stack and tests Node, Medbun and the original Node image against the same data.
 - **Starting from scratch?** [Run a local comparison](docs/run.md) with 500 synthetic Patients and 10,000 Observations. The included Compose project uses fixed test credentials and disposable storage.
 
@@ -117,7 +118,7 @@ The [Dockerfile](Dockerfile) pins a Medplum source revision, its archive checksu
 | Earlier build · sustained traffic | Each image completed 11,849 validated requests in ten minutes with tracing and metrics enabled. |
 | Earlier build · runtime rollback | The official Node.js server read all 525 new Observations written by Bun and executed the stored Bot after PostgreSQL restarted. |
 
-Check [deployment readiness](docs/self-hosting.md) before using live data. The tests leave open questions about external integrations, active-traffic restarts, and long-term capacity. Native `fetch` didn't propagate the test trace header on either runtime.
+Check [deployment readiness](docs/self-hosting.md) before using live data. The tests leave open questions about external integrations, crashes during Bot execution, and long-term capacity. Native `fetch` didn't propagate the test trace header on either runtime.
 
 ## Follow upstream releases
 
