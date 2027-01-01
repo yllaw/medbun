@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { assertObject, entries, ok, resourceId, syntheticSecret, token } from './api.ts';
 
+async function createBot(projectId: string, name: string, code: string) {
+  return resourceId(await ok(await token(), `/admin/projects/${projectId}/bot`, { body: {
+    name, runtimeVersion: 'vmcontext',
+    executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') },
+  } }));
+}
+
 export async function createProject() {
   const admin = await token();
   const project = await ok(admin, '/fhir/R4/Project/$init', { body: { resourceType: 'Parameters', parameter: [{ name: 'name', valueString: 'Synthetic Runtime Benchmark' }] } });
@@ -21,12 +28,7 @@ export async function createProject() {
 
   // Upstream Bot initialization persists this trusted synthetic code as Binary resources.
   const code = 'exports.handler = async function () { const values = Array.from({ length: 100 }, (_, i) => i); return { ok: true, count: values.length, sum: values.reduce((a, b) => a + b, 0) }; };';
-  const bot = await ok(admin, `/admin/projects/${projectId}/bot`, { body: {
-    name: 'Synthetic compatibility bot', runtimeVersion: 'vmcontext',
-    executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') },
-  } });
-
-  const botId = resourceId(bot);
+  const botId = await createBot(projectId, 'Synthetic compatibility bot', code);
   return { projectId, clientId, botId, accessToken };
 }
 
@@ -51,20 +53,18 @@ const retryBot = `exports.handler = async function (medplum, event) {
   return medplum.updateResource({ ...task, status: 'completed' });
 };`;
 
-export async function triggerSubscription(projectId: string, accessToken: string, marker: string, mode: 'once' | 'retry' = 'once') {
-  const code = mode === 'retry' ? retryBot : deliveryBot;
-  const bot = await ok(await token(), `/admin/projects/${projectId}/bot`, { body: {
-    name: 'Synthetic queue smoke', runtimeVersion: 'vmcontext',
-    executableCode: { contentType: 'application/javascript', title: 'index.js', data: Buffer.from(code).toString('base64') },
-  } });
+export async function subscribeBot(projectId: string, accessToken: string, criteria: string, code: string, extension?: object[]) {
+  const botId = await createBot(projectId, 'Synthetic queue smoke', code);
   await ok(accessToken, '/fhir/R4/Subscription', { body: {
-    resourceType: 'Subscription', status: 'active', reason: 'Synthetic runtime compatibility check',
-    criteria: `Patient?identifier=https://example.test/worker|${marker}`,
-    channel: { type: 'rest-hook', endpoint: `Bot/${resourceId(bot)}`, payload: 'application/fhir+json' },
-    extension: mode === 'retry' ? [
-      { url: 'https://medplum.com/fhir/StructureDefinition/subscription-max-attempts', valueInteger: 1 },
-    ] : undefined,
+    resourceType: 'Subscription', status: 'active', reason: 'Synthetic runtime compatibility check', criteria,
+    channel: { type: 'rest-hook', endpoint: `Bot/${botId}`, payload: 'application/fhir+json' }, extension,
   } });
+}
+
+export async function triggerSubscription(projectId: string, accessToken: string, marker: string, mode: 'once' | 'retry' = 'once') {
+  await subscribeBot(projectId, accessToken, `Patient?identifier=https://example.test/worker|${marker}`,
+    mode === 'retry' ? retryBot : deliveryBot,
+    mode === 'retry' ? [{ url: 'https://medplum.com/fhir/StructureDefinition/subscription-max-attempts', valueInteger: 1 }] : undefined);
   const patient = await ok(accessToken, '/fhir/R4/Patient', { body: { resourceType: 'Patient', identifier: [{ system: 'https://example.test/worker', value: marker }], name: [{ text: 'Synthetic queue trigger' }] } });
   return resourceId(patient);
 }
