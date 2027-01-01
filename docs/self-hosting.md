@@ -6,7 +6,7 @@
 
 On Linux ARM64, the official Medplum 5.3.1 image and Medbun `5.3.1-bun1.5.0-r1` each passed [12 smoke checks](run.md#check-each-runtime) against the same restored fixture. Both delivered the expected Patient over a WebSocket and completed a queued Task after a deliberate Bot failure. The [rollback rehearsal](run.md#rehearse-rollback) also verified that each runtime could read the other’s files after the switch. These checks used local file storage and a single server on an internal Docker network.
 
-[Rehearse rolling replacements](distributed.md) with two replicas, a shared signing key, and S3-compatible storage.
+[Rehearse rolling replacements](distributed.md) with two replicas, a shared signing key, and S3-compatible storage. To replace workers that serve live traffic, [switch a live deployment](live-switch.md).
 
 ## Qualification on December 18, 2026
 

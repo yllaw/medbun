@@ -37,10 +37,45 @@ The [Compose override](../compose.aws.yaml) adds a local [AWS configuration serv
 
 Look for `AWS configuration and mixed replica checks passed.` after cleanup. The rehearsal leaves AWS task credentials, IAM policies and managed AWS services untested.
 
+## Test a live switch behind a load balancer
+
+This rehearsal covers the [live switch guide](live-switch.md). It replaces two Node.js workers with two Medbun workers, then goes back to Node.js, while clients keep sending requests. Build Medbun and pull the matching official Node image as in [Rehearse rollback](run.md#rehearse-rollback). Allow about 15 minutes.
+
+```sh
+bun live-switch.ts
+```
+
+The run repeats the whole switch in two modes, each in its own Compose project. In `running` mode the background queues never stop. In `paused` mode the test pauses every queue and waits for active jobs before it stops the old workers.
+
+1. HAProxy sends about 20 requests per second to the workers. Clients create, read, and search Patients and transfer Binary files. Neither HAProxy nor the clients retry.
+2. New workers join and share traffic with the old ones. The test then starts a 45-second Bot and a 75-second Bot on the old workers.
+3. HAProxy drains the old workers. Docker stops them with a 60-second grace period.
+4. At the end, every acknowledged Patient must exist once and have exactly one completed Task. No job may remain in Redis.
+
+One failed request fails the run. So does a lost or repeated Patient job. In `paused` mode each slow Bot must also run exactly once and every old worker must exit with code 0. In `running` mode the report shows how often each slow Bot ran.
+
+A run on January 1, 2027 on a busy Linux ARM64 Docker host gave these results for the two directions together.
+
+| | Queues running | Queues paused |
+| --- | ---: | ---: |
+| Requests | 8,225 | 4,445 |
+| Failed requests | 0 | 0 |
+| Longest gap between successful responses | 462 ms | 432 ms |
+| Patient jobs completed, lost, repeated | 1,645, 0, 0 | 889, 0, 0 |
+| 45-second Bot | Ran once each way | Ran once each way |
+| 75-second Bot | Cut off, then ran again, each way | Ran once each way |
+| Time the queues were paused, each way | None | 78 to 79 seconds |
+
+Node.js and Medbun behaved the same way. With the queues running, the worker that held the 75-second Bot was killed after 60 seconds, and another worker ran the Bot again. Three earlier runs gave the same outcome.
+
+Bots in this rehearsal call the API through HAProxy. In a separate run with the queues running and each Bot calling its own worker, the 45-second Bot never saved its result in either direction. The stopping worker had already closed its port.
+
+Each report is saved as `running.json` or `paused.json` under `artifacts/medbun-live-switch-<id>/`. It lists every failure, the longest gap between successful responses, and each worker's exit code.
+
 ## How to interpret a result
 
 If a signed URL fails on a peer, check that both replicas use the same signing key and passphrase. The rehearsal keeps both values only for the run. In staging, keep them stable through replacements and verify existing downloads before restoring traffic.
 
-This test samples requests while one server is offline. It cannot establish uninterrupted availability through a load balancer or rule out late retries. To test a job that still needs a retry when the server stops, [replace a worker between subscription attempts](run.md#replace-a-worker-between-subscription-attempts). Repeat the [production checks](self-hosting.md#production-criteria) with your own routing and storage service.
+These two tests sample requests while one server is offline. To measure requests through a load balancer, [test a live switch](#test-a-live-switch-behind-a-load-balancer). To test a job that still needs a retry when the server stops, [replace a worker between subscription attempts](run.md#replace-a-worker-between-subscription-attempts). Repeat the [production checks](self-hosting.md#production-criteria) with your own routing and storage service.
 
 The [Distributed deployment workflow](../.github/workflows/distributed.yml) runs on Linux AMD64 and ARM64 each Monday, on request, and on pull requests that change the rehearsal.
